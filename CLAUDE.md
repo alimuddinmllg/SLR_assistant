@@ -35,7 +35,10 @@ Environment variables that affect behaviour:
 | Var | Purpose |
 |---|---|
 | `SLR_DB` | Default database path (overridden by `--db`; default `review.slr.sqlite`) |
-| `SLR_LLM_MODEL` | Ollama model name (default `qwen3:8b`) |
+| `SLR_LLM_MODEL` | Ollama model name (default `qwen3.5:9b`) |
+| `SLR_LLM_THINK` | `1` lets reasoning models think before answering (slower; default off) |
+| `SLR_OFFLINE` | Set to skip online metadata lookups for local PDFs (tests set it) |
+| `SLR_TLS` | `certifi` forces the bundled CA list instead of the OS store (truststore) |
 | `OLLAMA_HOST` | Ollama base URL (default `http://127.0.0.1:11434`) |
 | `OPENALEX_API_KEY` | OpenAlex API key (~10× daily budget; free at openalex.org) |
 | `S2_API_KEY` | Semantic Scholar API key |
@@ -52,6 +55,8 @@ Each review lives in a single SQLite file (`*.slr.sqlite`). The `Store` class wr
 
 ### Pipeline flow
 
+`topic.py` (`slr topic`) chains steps 1–6 from a plain-language topic: the local model (or rules) drafts the protocol, then terms are expanded, all sources searched, deduplicated, ranked and screening suggestions written.
+
 The stages run in this order; each writes to the SQLite store:
 
 1. **Protocol** (`protocol.py`) — versioned `Protocol` object, freeze for formal mode, logged deviations
@@ -60,7 +65,7 @@ The stages run in this order; each writes to the SQLite store:
 4. **Dedup** (`dedup.py`) — DOI/arXiv auto-merge, fuzzy title candidates queued for human review
 5. **Rank** (`ranking.py`) — five dimensions (relevance per RQ, recency, novelty, evidence strength, project potential), no combined score
 6. **Screen** (`screening.py`) — machine suggestions + human decisions stored separately; Cohen's kappa via `kappa()`
-7. **Ingest / PDF parse** (`ingest.py`, `pdf/parser.py`) — SHA-256-cached, section detection, table extraction, hidden-text and injection-pattern flagging
+7. **Ingest / PDF parse** (`ingest.py`, `pdf/parser.py`) — SHA-256-cached, section detection, table extraction, hidden-text and injection-pattern flagging; `pdf/metadata.py` reads title/authors/DOI/year/venue/type/abstract from page 1 (layout + text rules, then an OpenAlex/Crossref check that only fills gaps) for `slr add-pdf` / `slr explore`
 8. **Extract** (`extract/pipeline.py`) — table metrics + text metrics → `evidence` table; every entry is re-verified at its locator before export
 9. **LLM extraction** (`llm/`) — optional Ollama backend; model returns JSON only; application verifies every quoted snippet before accepting it
 10. **Evidence Registry** (`registry.py`) — `add_evidence`, `verify_evidence`, `confirm_evidence`, `correct_evidence`; staleness propagates to all dependent claims/gaps/appraisals via the `dependency` table

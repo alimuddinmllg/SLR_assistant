@@ -343,34 +343,52 @@ def merge_resolve(candidate_id: int, accept: bool = typer.Option(..., "--accept/
     out("ok")
 
 
+def _lookup_default() -> bool:
+    return not os.environ.get("SLR_OFFLINE")
+
+
 @app.command("add-pdf")
 def add_pdf(pdf: Path, title: Optional[str] = None, year: Optional[int] = None, doi: Optional[str] = None,
-            arxiv: Optional[str] = None, ocr: bool = False) -> None:
+            arxiv: Optional[str] = None, ocr: bool = False,
+            lookup: bool = typer.Option(None, "--lookup/--no-lookup",
+                                        help="Check title/DOI/year/venue online (OpenAlex, Crossref). "
+                                             "Default on unless SLR_OFFLINE is set.")) -> None:
     """Add a seed paper from a local PDF (creates record/report/study) and ingest it."""
-    out(_add_pdf(store(), pdf, title, year, doi, arxiv, ocr))
+    out(_add_pdf(store(), pdf, title, year, doi, arxiv, ocr, _lookup_default() if lookup is None else lookup))
 
 
 def _add_pdf(s: Store, pdf: Path, title: Optional[str], year: Optional[int], doi: Optional[str], arxiv: Optional[str],
-             ocr: bool) -> dict[str, Any]:
-    import pymupdf
-
+             ocr: bool, lookup: bool = False, client: Any = None) -> dict[str, Any]:
     from .ingest import ingest_pdf
-    from .search.normalize import norm_arxiv, norm_doi
+    from .pdf.metadata import enrich_online, extract_metadata
+    from .search.normalize import guess_pub_type, norm_arxiv, norm_doi
 
-    meta: dict[str, Any] = {}
-    with pymupdf.open(pdf) as d:
-        meta = d.metadata or {}
-        first = d[0].get_text("text") if len(d) else ""
-    t = title or (meta.get("title") or "").strip() or next((ln.strip() for ln in first.splitlines() if len(ln.strip()) > 12), pdf.stem)
-    ax = norm_arxiv(arxiv or pdf.stem)
+    md = extract_metadata(pdf)
+    # values the user typed beat anything read from the file
+    if title:
+        md.title, md.sources["title"] = title, "user"
+    if doi:
+        md.doi, md.sources["doi"] = norm_doi(doi), "user"
+    if year:
+        md.year, md.sources["year"] = year, "user"
+    if lookup:
+        try:
+            md = enrich_online(md, client or _client())
+        except Exception as e:  # offline or blocked: keep what the page gave
+            md.notes.append(f"online lookup failed: {str(e)[:200]}")
+    t = md.title or pdf.stem
+    ax = norm_arxiv(arxiv) or md.arxiv_id or norm_arxiv(pdf.stem)
+    pub_type = md.pub_type or guess_pub_type(md.venue, None, ax, md.doi)
     run = s.insert("search_run", source="local_pdf", query_sent=f"seed PDF: {pdf.name}", kind="import",
                    executed_at=now(), status="ok", n_results=1)
-    s.insert("record", search_run_id=run, source="local_pdf", source_id=pdf.name, title=t, year=year, doi=norm_doi(doi),
-             arxiv_id=ax, pub_type="preprint" if ax and not doi else "other", discovery_path="seed:pdf")
+    s.insert("record", search_run_id=run, source="local_pdf", source_id=pdf.name, title=t, year=md.year,
+             doi=md.doi, arxiv_id=ax, venue=md.venue, authors=md.authors, abstract=md.abstract, pub_type=pub_type,
+             discovery_path="seed:pdf", raw={"metadata_sources": md.sources, "metadata_notes": md.notes})
     D.dedup(s)
     rid = s.scalar("SELECT report_id FROM record WHERE search_run_id=?", (run,))
     res = ingest_pdf(s, rid, pdf, ocr=ocr)
-    return {"report_id": rid, "title": t, **res}
+    return {"report_id": rid, "title": t, "year": md.year, "doi": md.doi, "venue": md.venue,
+            "metadata_sources": md.sources, "metadata_notes": md.notes, **res}
 
 
 @app.command()
@@ -383,7 +401,7 @@ def ingest(report_id: int, pdf: Path, ocr: bool = typer.Option(False, help="OCR 
 
 @app.command()
 def extract(report_id: Optional[int] = typer.Argument(None, help="omit for all ingested reports"),
-            llm: Optional[str] = typer.Option(None, help="Ollama model name to assist extraction, e.g. qwen3:8b")) -> None:
+            llm: Optional[str] = typer.Option(None, help="Ollama model name to assist extraction, e.g. qwen3.5:9b")) -> None:
     """Extract metrics and methodological facts into the Evidence Registry, then verify them."""
     from .extract.pipeline import extract_report
     from .llm.backend import OllamaBackend
@@ -622,8 +640,41 @@ def export_bundle(zip_path: Path = typer.Argument(Path("slr_open_data.zip")), do
 # ------------------------------------------------------------------------------ one-shot exploration
 
 @app.command()
+def topic(text: str = typer.Argument(..., help="The review topic in plain words, e.g. \"fake review detection\""),
+          llm: bool = typer.Option(True, "--llm/--no-llm", help="Let the local model draft the protocol and propose terms."),
+          model: Optional[str] = typer.Option(None, help="Ollama model (default SLR_LLM_MODEL or qwen3.5:9b)."),
+          expand_terms: bool = typer.Option(True, "--expand/--no-expand", help="Expand and validate search terms first."),
+          max_results: int = typer.Option(100, "--max", help="Most records per source."),
+          year_from: Optional[int] = None, year_to: Optional[int] = None,
+          semantic: bool = typer.Option(True, help="Also run OpenAlex semantic search per research question."),
+          out_dir: Path = typer.Option(Path("slr_export"), help="Where to write the report.")) -> None:
+    """Live search from a topic: draft protocol -> expand terms -> search 3 databases -> dedup -> rank -> report."""
+    from .topic import run_topic
+
+    s = store()
+    backend = None
+    if llm:
+        from .llm.backend import OllamaBackend
+
+        backend = OllamaBackend(model)
+        if not backend.available():
+            typer.secho("note: Ollama is not reachable; drafting the protocol with rules", fg=typer.colors.YELLOW, err=True)
+            backend = None
+    try:
+        res = run_topic(s, text, backend=backend, expand_terms=expand_terms, max_per_source=max_results,
+                        year_from=year_from, year_to=year_to, semantic=semantic, out_dir=str(out_dir),
+                        log=lambda m: typer.echo(m, err=True))
+    except P.ProtocolError as e:
+        fail(str(e))
+    out(res)
+
+
+@app.command()
 def explore(pdf_dir: Path, protocol_file: Path, out_dir: Path = typer.Option(Path("slr_export")),
-            llm: Optional[str] = None, ocr: bool = False) -> None:
+            llm: Optional[str] = None, ocr: bool = False,
+            lookup: bool = typer.Option(None, "--lookup/--no-lookup",
+                                        help="Check title/DOI/year/venue online. Default on unless SLR_OFFLINE is set.")
+            ) -> None:
     """Exploration run on local PDFs: ingest -> extract -> appraise -> rank -> export, in one command."""
     from .extract.pipeline import extract_report
     from .llm.backend import OllamaBackend
@@ -638,11 +689,14 @@ def explore(pdf_dir: Path, protocol_file: Path, out_dir: Path = typer.Option(Pat
         typer.secho("Ollama not reachable: continuing with rule-based extraction only", fg=typer.colors.YELLOW, err=True)
         backend = None
     summary = []
+    use_lookup = _lookup_default() if lookup is None else lookup
+    client = _client() if use_lookup else None
     for pdf in sorted(pdf_dir.glob("*.pdf")):
         try:
-            r = _add_pdf(s, pdf, None, None, None, None, ocr)
+            r = _add_pdf(s, pdf, None, None, None, None, ocr, use_lookup, client)
             st = extract_report(s, r["report_id"], backend)
-            summary.append({"pdf": pdf.name, "report_id": r["report_id"], **{k: v for k, v in st.items() if k != "llm"}})
+            summary.append({"pdf": pdf.name, "report_id": r["report_id"], "title": r["title"], "year": r["year"],
+                            "doi": r["doi"], **{k: v for k, v in st.items() if k != "llm"}})
         except Exception as e:  # one broken PDF must not stop the run
             summary.append({"pdf": pdf.name, "error": str(e)[:300]})
     for sid in [r["study_id"] for r in s.query("SELECT DISTINCT study_id FROM evidence")]:

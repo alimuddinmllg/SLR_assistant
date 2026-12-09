@@ -27,6 +27,12 @@ PROTOCOL = dict(
 )
 
 
+@pytest.fixture(autouse=True)
+def _offline(monkeypatch: pytest.MonkeyPatch) -> None:
+    """No test reaches the network unless it mocks it (respx) or is marked live."""
+    monkeypatch.setenv("SLR_OFFLINE", "1")
+
+
 @pytest.fixture(scope="session")
 def pdfs(tmp_path_factory: pytest.TempPathFactory) -> dict[str, Path]:
     d = tmp_path_factory.mktemp("pdfs")

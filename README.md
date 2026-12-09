@@ -30,7 +30,7 @@ conda activate slr
 git clone https://github.com/alimuddinmllg/SLR_assistant.git
 cd SLR_assistant
 pip install -e ".[dev]"
-pytest                      # 102 tests, about 25 s
+pytest                      # 120 tests, about 30 s
 python examples\demo.py demo_out
 start demo_out\export\report.html
 ```
@@ -39,10 +39,20 @@ Optional:
 
 * If Windows prints encoding errors for symbols such as ±, run `setx PYTHONUTF8 1` once and reopen the terminal.
 
-* Local model: install [Ollama](https://ollama.com), pull a model that fits 16 GB (for example `ollama pull qwen3:8b`), then add `--llm qwen3:8b` to `slr extract` or `slr explore`. Set `SLR_LLM_MODEL` to change the default.
+* Local model: install [Ollama](https://ollama.com), pull a model that fits 16 GB (the default is `qwen3.5:9b`: `ollama pull qwen3.5:9b`). `slr topic` uses it by default; add `--llm qwen3.5:9b` to `slr extract` or `slr explore`. Set `SLR_LLM_MODEL` to change the default. Reasoning models run with thinking off (much faster, same JSON); `SLR_LLM_THINK=1` turns it on.
+* Antivirus or company proxy that inspects HTTPS (AVG, Avast, Zscaler): the tool uses the Windows certificate store through `truststore`, so searches work without extra setup.
 * OCR for scanned PDFs: install Tesseract and pass `--ocr`.
 * OpenAlex API key (free, strongly recommended since 2026: about 10x the daily budget without one): get it at openalex.org, then `setx OPENALEX_API_KEY yourkey`. Semantic Scholar key: `setx S2_API_KEY yourkey`. The keys are sent but never logged.
 * Live API checks from your machine: `pytest -m live`.
+
+## Quick start from a topic
+
+```powershell
+slr --db fake_reviews.slr.sqlite topic "fake review detection" --out-dir fake_reviews_export
+start fake_reviews_export\report.html
+```
+
+The local model drafts a protocol (title, research questions, criteria, concept blocks), the terms are expanded and checked live on OpenAlex, then OpenAlex, Semantic Scholar, arXiv and OpenAlex semantic search are queried, records are deduplicated, ranked and given screening suggestions, and the report is written. Without Ollama (or with `--no-llm`) the protocol is drafted by rules. Everything runs in exploration mode; edit the protocol (`slr protocol show` / `slr protocol set`) and freeze it for a formal review.
 
 ## Quick start on your own seed papers
 
@@ -51,6 +61,8 @@ slr --db pi.slr.sqlite explore examples\papers examples\protocol_prompt_injectio
 ```
 
 Put your seed PDFs in `examples\papers\` first (they stay out of git). This ingests every PDF in the folder, extracts and verifies evidence, appraises, ranks and writes `pi_export\report.html`.
+
+Title, authors, DOI, year, venue, type and abstract are read from page 1 (the largest text block that is not a banner such as "Research Article", a degree statement or a licence notice; DOIs marked `doi:`/`doi.org`; the year from the issue line, published or award date, copyright, then the page footer), then checked against OpenAlex and Crossref by DOI, or by exact title when no DOI is printed. Online values fill gaps; a record whose title disagrees with the page is ignored, and a printed volume or award year is kept over an index's deposit year. Each value records its source. Use `--no-lookup` (or `SLR_OFFLINE=1`) to stay offline.
 
 ## Search terms: automatic expansion
 
@@ -119,6 +131,8 @@ src/slr_assistant/
   terms/         search-term expansion: variants, thesaurus, mining, model, live validation, lint
   dedup.py       Record -> Report -> Study, merge candidates, reconciliation
   pdf/parser.py  sections, tables, hidden-text and injection flags, parse report
+  pdf/metadata.py title, authors, DOI, year, venue, type, abstract from page 1 + OpenAlex/Crossref check
+  topic.py       topic -> drafted protocol -> expanded terms -> searches -> ranked, screened set
   ingest.py      hash-cached ingestion, stale marking on new versions
   extract/       metrics + passport, facts, pipeline
   llm/           Ollama backend, guarded extraction (verified quotes only)
@@ -134,10 +148,11 @@ src/slr_assistant/
   cli.py         `slr` command
 ```
 
-## Known limits (v0.2)
+## Known limits (v0.3)
 
 * Command line and HTML report only; no interactive web UI yet.
-* The local-model path is tested against a mocked Ollama server, not yet against a real model on your GPU.
+* Tested live on 2026-12-09 with `qwen3.5:9b` on Ollama: `slr topic "fake review detection"` drafted the protocol in about 15 s and found 449 records (390 papers after duplicates). The model's term proposals can drift (for example "astroturfing" also brings in Twitter-bot papers) and vocabulary mining can accept fragments; review `slr terms list` before a formal search.
+* Page-1 metadata was checked on seven real PDFs (ACL-style proceedings, a Word-made journal article, a repository thesis cover, an Indonesian journal): all titles, DOIs, years and venues correct. Unusual layouts (title set smaller than the journal banner, scanned first pages) can still need `--title` / `--doi` / `--year` on `slr add-pdf`.
 * Live API calls were tested with recorded responses; run `pytest -m live` on a machine with internet access. The OpenAlex query syntax used by term validation (Boolean `NOT`, semantic search with year filters) was checked against the live API on 2026-12-09.
 * Term mining reads titles and abstracts only; Scopus/WoS/IEEE/ACM have no free API here, so their query strings are printed by `slr protocol queries` for you to run and import.
 * Without an OpenAlex API key the free daily budget covers roughly one full expansion run (about 70 search requests); set `OPENALEX_API_KEY` for more.

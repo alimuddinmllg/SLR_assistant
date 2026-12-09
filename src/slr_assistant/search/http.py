@@ -9,7 +9,25 @@ from urllib.parse import urlparse
 
 import httpx
 
-USER_AGENT = "slr-assistant/0.2 (systematic review tool)"
+USER_AGENT = "slr-assistant/0.3 (systematic review tool)"
+
+
+def ssl_verify() -> Any:
+    """TLS trust from the operating system's certificate store when `truststore` is installed.
+
+    Antivirus suites and company proxies that inspect HTTPS (AVG, Avast, Zscaler, ...) install their
+    own root in the OS store; Python's bundled certifi list does not know it, so every request
+    would fail with CERTIFICATE_VERIFY_FAILED. Set SLR_TLS=certifi to force the bundled list.
+    """
+    if os.environ.get("SLR_TLS", "").lower() == "certifi":
+        return True
+    try:
+        import ssl
+
+        import truststore
+    except ImportError:
+        return True
+    return truststore.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
 
 
 class HttpError(RuntimeError):
@@ -19,7 +37,8 @@ class HttpError(RuntimeError):
 class PoliteClient:
     def __init__(self, min_interval: dict[str, float] | None = None, max_retries: int = 4,
                  timeout: float = 30.0, client: httpx.Client | None = None, sleep=time.sleep):
-        self.min_interval = {"export.arxiv.org": 3.0, "api.semanticscholar.org": 1.1, "api.openalex.org": 0.12}  # OpenAlex: 10 req/s without key
+        self.min_interval = {"export.arxiv.org": 3.0, "api.semanticscholar.org": 1.1, "api.openalex.org": 0.12,
+                             "api.crossref.org": 0.1}  # OpenAlex: 10 req/s without key
         if min_interval:
             self.min_interval.update(min_interval)
         self.max_retries = max_retries
@@ -28,7 +47,8 @@ class PoliteClient:
         headers = {"User-Agent": USER_AGENT}
         if key := os.environ.get("S2_API_KEY"):
             headers["x-api-key"] = key
-        self.client = client or httpx.Client(timeout=timeout, headers=headers, follow_redirects=True)
+        self.client = client or httpx.Client(timeout=timeout, headers=headers, follow_redirects=True,
+                                             verify=ssl_verify())
 
     def _throttle(self, host: str) -> None:
         gap = self.min_interval.get(host, 0.0)
@@ -54,6 +74,10 @@ class PoliteClient:
                 r = (self.client.get(url, params=params) if method == "GET"
                      else self.client.post(url, params=params, json=body))
             except httpx.TransportError as e:  # network hiccup
+                if "CERTIFICATE_VERIFY_FAILED" in str(e):  # retrying cannot fix a trust problem
+                    raise HttpError(f"TLS certificate for {host} not trusted ({e}). If an antivirus or proxy "
+                                    "inspects HTTPS, `pip install truststore` lets Python use the Windows "
+                                    "certificate store.") from e
                 err = e
             else:
                 if r.status_code == 200:
