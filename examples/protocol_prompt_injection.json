@@ -1,0 +1,25 @@
+{
+  "title": "Detection of prompt injection hidden in PDF documents",
+  "research_questions": [
+    "How accurately do existing detectors identify prompt injection hidden in PDF documents, and under which evaluation conditions?",
+    "How well do PDF prompt-injection detectors generalise to documents from independent sources, including benign papers that discuss prompt injection?"
+  ],
+  "inclusion_criteria": [
+    "detection or defence against prompt injection carried by documents or PDFs",
+    "reports a quantitative evaluation"
+  ],
+  "exclusion_criteria": [
+    "image jailbreak only",
+    "survey without experiments"
+  ],
+  "search_terms": [
+    ["prompt injection", "indirect prompt injection", "hidden instructions"],
+    ["PDF", "document", "documents"],
+    ["detection", "detector", "defense", "defence"]
+  ],
+  "sources": ["openalex", "semantic_scholar", "arxiv"],
+  "year_from": 2022,
+  "year_to": 2026,
+  "domain": "LLM security",
+  "project_resources": {"datasets": ["CrackedPDFs"], "gpu_gb": 16}
+}

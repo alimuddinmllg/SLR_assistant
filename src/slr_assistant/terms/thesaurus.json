@@ -1,0 +1,647 @@
+{
+  "_about": "Seed thesaurus for ML/AI and LLM-security reviews. Each entry is one concept. Relations: synonyms (same concept), narrower (a specific kind, safe to add), related (adjacent, validated before use), broader (too general on its own, never auto-added). Extend it with `slr terms expand --thesaurus my.json` using the same format.",
+  "concepts": [
+    {
+      "concept": "prompt injection",
+      "synonyms": [
+        "prompt injection",
+        "prompt injection attack",
+        "prompt injections",
+        "instruction injection",
+        "prompt hijacking",
+        "goal hijacking"
+      ],
+      "narrower": [
+        "indirect prompt injection",
+        "direct prompt injection",
+        "cross-prompt injection",
+        "XPIA",
+        "hidden prompt injection",
+        "invisible prompt injection",
+        "multimodal prompt injection",
+        "visual prompt injection",
+        "retrieval poisoning",
+        "tool injection",
+        "hidden instructions",
+        "embedded instructions",
+        "malicious instructions"
+      ],
+      "related": [
+        "jailbreak",
+        "jailbreaking",
+        "adversarial prompt",
+        "prompt leaking",
+        "prompt leakage",
+        "instruction following attack",
+        "LLM manipulation"
+      ],
+      "broader": [
+        "LLM security",
+        "adversarial attack",
+        "AI security"
+      ]
+    },
+    {
+      "concept": "jailbreak",
+      "synonyms": [
+        "jailbreak",
+        "jailbreaking",
+        "jailbreak attack",
+        "jailbreak prompt"
+      ],
+      "narrower": [
+        "many-shot jailbreaking",
+        "role-play jailbreak",
+        "multi-turn jailbreak"
+      ],
+      "related": [
+        "prompt injection",
+        "red teaming",
+        "safety alignment bypass",
+        "harmful content generation"
+      ],
+      "broader": [
+        "LLM security",
+        "adversarial attack"
+      ]
+    },
+    {
+      "concept": "large language model",
+      "synonyms": [
+        "large language model",
+        "large language models",
+        "LLM",
+        "LLMs",
+        "foundation model",
+        "foundation models"
+      ],
+      "narrower": [
+        "GPT-4",
+        "ChatGPT",
+        "instruction-tuned model",
+        "LLM agent",
+        "LLM-integrated application",
+        "LLM-based agent",
+        "chatbot",
+        "AI assistant",
+        "copilot"
+      ],
+      "related": [
+        "generative AI",
+        "language model",
+        "conversational agent"
+      ],
+      "broader": [
+        "artificial intelligence",
+        "machine learning"
+      ]
+    },
+    {
+      "concept": "LLM agent",
+      "synonyms": [
+        "LLM agent",
+        "LLM agents",
+        "LLM-based agent",
+        "AI agent",
+        "autonomous agent",
+        "agentic system"
+      ],
+      "narrower": [
+        "web agent",
+        "computer-use agent",
+        "tool-augmented LLM",
+        "tool-using agent",
+        "multi-agent system"
+      ],
+      "related": [
+        "LLM-integrated application",
+        "function calling"
+      ],
+      "broader": [
+        "artificial intelligence"
+      ]
+    },
+    {
+      "concept": "retrieval-augmented generation",
+      "synonyms": [
+        "retrieval-augmented generation",
+        "retrieval augmented generation",
+        "RAG"
+      ],
+      "narrower": [
+        "RAG pipeline",
+        "knowledge-base poisoning"
+      ],
+      "related": [
+        "vector database",
+        "document retrieval",
+        "question answering over documents"
+      ],
+      "broader": [
+        "information retrieval"
+      ]
+    },
+    {
+      "concept": "PDF document",
+      "synonyms": [
+        "PDF",
+        "PDFs",
+        "PDF document",
+        "PDF documents",
+        "PDF file",
+        "PDF files",
+        "portable document format"
+      ],
+      "narrower": [
+        "scientific PDF",
+        "malicious PDF"
+      ],
+      "related": [
+        "document",
+        "documents",
+        "office document",
+        "email attachment",
+        "uploaded file",
+        "resume",
+        "academic paper",
+        "web page",
+        "HTML"
+      ],
+      "broader": [
+        "file",
+        "data"
+      ]
+    },
+    {
+      "concept": "document",
+      "synonyms": [
+        "document",
+        "documents"
+      ],
+      "narrower": [
+        "PDF",
+        "web page",
+        "email",
+        "resume",
+        "scientific paper",
+        "retrieved document",
+        "retrieved content",
+        "external content",
+        "third-party content",
+        "uploaded file"
+      ],
+      "related": [
+        "file",
+        "files",
+        "text",
+        "context",
+        "data source"
+      ],
+      "broader": [
+        "data"
+      ]
+    },
+    {
+      "concept": "detection",
+      "synonyms": [
+        "detection",
+        "detector",
+        "detectors",
+        "detecting"
+      ],
+      "narrower": [
+        "classifier",
+        "attack detection",
+        "injection detection",
+        "guard model",
+        "perplexity filter",
+        "anomaly detection"
+      ],
+      "related": [
+        "identification",
+        "classification",
+        "defense",
+        "defence",
+        "mitigation",
+        "guardrail",
+        "guardrails",
+        "filtering",
+        "sanitization",
+        "sanitisation",
+        "monitoring",
+        "screening"
+      ],
+      "broader": [
+        "security",
+        "evaluation"
+      ]
+    },
+    {
+      "concept": "defense",
+      "synonyms": [
+        "defense",
+        "defence",
+        "defenses",
+        "defences",
+        "countermeasure",
+        "countermeasures",
+        "mitigation",
+        "safeguard",
+        "safeguards"
+      ],
+      "narrower": [
+        "guardrail",
+        "guardrails",
+        "input filtering",
+        "input sanitization",
+        "prompt hardening",
+        "spotlighting",
+        "instruction hierarchy",
+        "adversarial training",
+        "fine-tuning defense"
+      ],
+      "related": [
+        "detection",
+        "robustness",
+        "alignment",
+        "protection"
+      ],
+      "broader": [
+        "security"
+      ]
+    },
+    {
+      "concept": "adversarial example",
+      "synonyms": [
+        "adversarial example",
+        "adversarial examples",
+        "adversarial attack",
+        "adversarial attacks",
+        "adversarial perturbation",
+        "adversarial input"
+      ],
+      "narrower": [
+        "evasion attack",
+        "universal adversarial perturbation",
+        "adversarial suffix",
+        "adaptive attack"
+      ],
+      "related": [
+        "robustness",
+        "adversarial robustness",
+        "adversarial training"
+      ],
+      "broader": [
+        "machine learning security"
+      ]
+    },
+    {
+      "concept": "data poisoning",
+      "synonyms": [
+        "data poisoning",
+        "poisoning attack",
+        "poisoning attacks",
+        "training data poisoning"
+      ],
+      "narrower": [
+        "backdoor attack",
+        "backdoor",
+        "trojan",
+        "trojan attack",
+        "clean-label poisoning"
+      ],
+      "related": [
+        "supply chain attack",
+        "model integrity"
+      ],
+      "broader": [
+        "machine learning security"
+      ]
+    },
+    {
+      "concept": "membership inference",
+      "synonyms": [
+        "membership inference",
+        "membership inference attack",
+        "MIA"
+      ],
+      "narrower": [
+        "training data extraction",
+        "data extraction attack"
+      ],
+      "related": [
+        "privacy attack",
+        "model inversion",
+        "differential privacy"
+      ],
+      "broader": [
+        "privacy"
+      ]
+    },
+    {
+      "concept": "out-of-distribution",
+      "synonyms": [
+        "out-of-distribution",
+        "OOD",
+        "distribution shift",
+        "dataset shift",
+        "domain shift",
+        "covariate shift"
+      ],
+      "narrower": [
+        "OOD detection",
+        "cross-dataset evaluation",
+        "cross-domain generalization",
+        "temporal shift",
+        "concept drift"
+      ],
+      "related": [
+        "generalization",
+        "generalisation",
+        "robustness",
+        "domain adaptation",
+        "domain generalization"
+      ],
+      "broader": [
+        "evaluation"
+      ]
+    },
+    {
+      "concept": "anomaly detection",
+      "synonyms": [
+        "anomaly detection",
+        "outlier detection",
+        "novelty detection"
+      ],
+      "narrower": [
+        "intrusion detection",
+        "fraud detection",
+        "one-class classification"
+      ],
+      "related": [
+        "OOD detection"
+      ],
+      "broader": [
+        "detection"
+      ]
+    },
+    {
+      "concept": "explainability",
+      "synonyms": [
+        "explainability",
+        "explainable AI",
+        "XAI",
+        "interpretability",
+        "interpretable machine learning"
+      ],
+      "narrower": [
+        "feature attribution",
+        "SHAP",
+        "saliency map",
+        "counterfactual explanation",
+        "mechanistic interpretability"
+      ],
+      "related": [
+        "transparency",
+        "trustworthy AI"
+      ],
+      "broader": [
+        "trustworthy AI"
+      ]
+    },
+    {
+      "concept": "fairness",
+      "synonyms": [
+        "fairness",
+        "algorithmic fairness",
+        "bias mitigation",
+        "algorithmic bias"
+      ],
+      "narrower": [
+        "demographic parity",
+        "equalized odds",
+        "debiasing"
+      ],
+      "related": [
+        "discrimination",
+        "ethics"
+      ],
+      "broader": [
+        "trustworthy AI"
+      ]
+    },
+    {
+      "concept": "hallucination",
+      "synonyms": [
+        "hallucination",
+        "hallucinations",
+        "confabulation",
+        "factual inconsistency",
+        "factuality error"
+      ],
+      "narrower": [
+        "hallucination detection",
+        "faithfulness"
+      ],
+      "related": [
+        "factuality",
+        "groundedness",
+        "fact checking"
+      ],
+      "broader": [
+        "reliability"
+      ]
+    },
+    {
+      "concept": "deep learning",
+      "synonyms": [
+        "deep learning",
+        "deep neural network",
+        "deep neural networks",
+        "DNN"
+      ],
+      "narrower": [
+        "convolutional neural network",
+        "CNN",
+        "transformer",
+        "transformers",
+        "recurrent neural network",
+        "RNN",
+        "LSTM",
+        "graph neural network",
+        "GNN",
+        "vision transformer",
+        "ViT"
+      ],
+      "related": [
+        "neural network",
+        "representation learning"
+      ],
+      "broader": [
+        "machine learning",
+        "artificial intelligence"
+      ]
+    },
+    {
+      "concept": "machine learning",
+      "synonyms": [
+        "machine learning",
+        "ML",
+        "statistical learning"
+      ],
+      "narrower": [
+        "deep learning",
+        "supervised learning",
+        "unsupervised learning",
+        "reinforcement learning",
+        "transfer learning",
+        "few-shot learning",
+        "fine-tuning"
+      ],
+      "related": [
+        "artificial intelligence",
+        "data mining"
+      ],
+      "broader": [
+        "artificial intelligence"
+      ]
+    },
+    {
+      "concept": "multimodal model",
+      "synonyms": [
+        "multimodal large language model",
+        "MLLM",
+        "vision-language model",
+        "VLM",
+        "large vision-language model",
+        "LVLM",
+        "multimodal model"
+      ],
+      "narrower": [
+        "GPT-4V",
+        "image-text model"
+      ],
+      "related": [
+        "visual question answering",
+        "document understanding"
+      ],
+      "broader": [
+        "foundation model"
+      ]
+    },
+    {
+      "concept": "benchmark",
+      "synonyms": [
+        "benchmark",
+        "benchmarks",
+        "benchmark dataset",
+        "evaluation dataset",
+        "test suite"
+      ],
+      "narrower": [
+        "leaderboard",
+        "evaluation framework"
+      ],
+      "related": [
+        "dataset",
+        "corpus",
+        "evaluation"
+      ],
+      "broader": [
+        "evaluation"
+      ]
+    },
+    {
+      "concept": "dataset",
+      "synonyms": [
+        "dataset",
+        "datasets",
+        "data set",
+        "data sets",
+        "corpus",
+        "corpora"
+      ],
+      "narrower": [
+        "benchmark dataset",
+        "synthetic dataset",
+        "annotated corpus"
+      ],
+      "related": [
+        "benchmark",
+        "data collection"
+      ],
+      "broader": [
+        "data"
+      ]
+    },
+    {
+      "concept": "fine-tuning",
+      "synonyms": [
+        "fine-tuning",
+        "fine tuning",
+        "finetuning",
+        "fine-tuned"
+      ],
+      "narrower": [
+        "instruction tuning",
+        "LoRA",
+        "parameter-efficient fine-tuning",
+        "PEFT",
+        "RLHF",
+        "preference optimization",
+        "DPO"
+      ],
+      "related": [
+        "transfer learning",
+        "alignment"
+      ],
+      "broader": [
+        "training"
+      ]
+    },
+    {
+      "concept": "phishing",
+      "synonyms": [
+        "phishing",
+        "phishing detection",
+        "phishing email",
+        "phishing emails"
+      ],
+      "narrower": [
+        "spear phishing",
+        "phishing website",
+        "phishing URL"
+      ],
+      "related": [
+        "spam detection",
+        "social engineering",
+        "malicious URL"
+      ],
+      "broader": [
+        "cybersecurity"
+      ]
+    },
+    {
+      "concept": "malware",
+      "synonyms": [
+        "malware",
+        "malicious software",
+        "malware detection"
+      ],
+      "narrower": [
+        "ransomware",
+        "malicious PDF",
+        "malicious document",
+        "maldoc",
+        "PDF malware"
+      ],
+      "related": [
+        "intrusion detection",
+        "threat detection"
+      ],
+      "broader": [
+        "cybersecurity"
+      ]
+    }
+  ]
+}

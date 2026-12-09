@@ -1,0 +1,146 @@
+# SLR Assistant
+
+Evidence-first systematic literature review engine for ML/AI research. Every number, rating
+and claim it exports traces back to a PDF (by SHA-256), a page, a table cell and a verbatim
+snippet, with a verification status. It runs fully locally; a local model (Ollama) is optional.
+
+## What it does
+
+| Stage | What you get | Key rules it enforces |
+|---|---|---|
+| Protocol | Versioned protocol (RQs, criteria, concept blocks, resources). Exploration or Formal mode | Formal mode refuses searches until the protocol is frozen; any later change is a logged deviation |
+| Search terms | Automatic expansion of every concept block: spelling/compound/acronym variants, a thesaurus, vocabulary mined from relevant papers the query misses, optional local-model proposals; PRESS-style lint | Every candidate is tested live (records it adds, topicality, explosion) and known-paper recall is measured before/after; each decision is logged for the PRISMA-S appendix |
+| Search | OpenAlex, Semantic Scholar (bulk), arXiv, OpenAlex semantic search, Semantic Scholar "similar papers" from your seeds, RIS/BibTeX import (Zotero, Scopus, WoS, IEEE, ACM), backward/forward snowballing | The exact query sent to each source is logged (PRISMA-S); long queries are split into logged parts; failed sources are logged too |
+| Dedup | Record → Report → Study | DOI / arXiv-id merges are automatic; preprint and published version become two reports of one study; ambiguous title matches go to a human |
+| Rank | Five separate dimensions: relevance per RQ, recency, novelty, evidence strength, project potential | No combined score; every score has reasons; unappraised papers get no number |
+| Screen | Machine suggestions, human decisions, dual review, Cohen's kappa, adjudication, bottom-of-ranking audit sample, suggestion recall | Suggestions never count as decisions; full-text exclusions need a reason |
+| Read | Structure-aware PDF reader: sections, ruled / booktabs / borderless tables, tables split across pages, two-column layout | Hidden text (white, tiny, off-page) and instruction-like passages are flagged and kept out of extraction |
+| Extract | Metrics from tables and text, each with a result passport (task, dataset, split, unit, test independence, metric definition, threshold, system); methodological facts; optional local-LLM facts | Every entry is re-located at its locator; a model's item is dropped unless its quote is found verbatim on the cited page |
+| Appraise | 12-aspect checklist (REFORMS-based), reviewer questions specific to the paper | Not reported (read, not stated) vs Not assessable (not readable); substantive ratings need evidence ids |
+| Compare | Comparability blocks, pair verdicts (direct / conditional / narrative only), conflicts with recorded explanations, coverage map | Results are compared only inside blocks (no all-pairs explosion) |
+| Gaps | Gap cards (population, condition, comparator, outcome; nearest studies; counter-evidence; search coverage; minimum experiment; closure condition; status) and the opportunity map (pursue now / quick win / partner or fund / skip) | Counter-evidence search before a gap is believed; placements show their reasons |
+| Export | Evidence-linked HTML report, SLR matrix CSV, BibTeX, PRISMA 2020 flow (SVG + counts with consistency checks), PRISMA-S search log, synthesis with `[E12]` links, AI-use statement, open-data bundle | A reviewer correction flags every claim and gap card that depends on the entry |
+| Gate | Eight submission-ready checks: protocol registered, search breadth, gold-set recall, dual-screening kappa, every study appraised with locators, every claim human-verified, fresh search, open data package | Never blocks a draft export; it withholds the "submission-ready" label and lists what is missing |
+
+## Install (Windows, Anaconda)
+
+```powershell
+conda create -n slr python=3.11 -y
+conda activate slr
+git clone https://github.com/alimuddinmllg/SLR_assistant.git
+cd SLR_assistant
+pip install -e ".[dev]"
+pytest                      # 102 tests, about 25 s
+python examples\demo.py demo_out
+start demo_out\export\report.html
+```
+
+Optional:
+
+* If Windows prints encoding errors for symbols such as ±, run `setx PYTHONUTF8 1` once and reopen the terminal.
+
+* Local model: install [Ollama](https://ollama.com), pull a model that fits 16 GB (for example `ollama pull qwen3:8b`), then add `--llm qwen3:8b` to `slr extract` or `slr explore`. Set `SLR_LLM_MODEL` to change the default.
+* OCR for scanned PDFs: install Tesseract and pass `--ocr`.
+* OpenAlex API key (free, strongly recommended since 2026: about 10x the daily budget without one): get it at openalex.org, then `setx OPENALEX_API_KEY yourkey`. Semantic Scholar key: `setx S2_API_KEY yourkey`. The keys are sent but never logged.
+* Live API checks from your machine: `pytest -m live`.
+
+## Quick start on your own seed papers
+
+```powershell
+slr --db pi.slr.sqlite explore examples\papers examples\protocol_prompt_injection.json --out-dir pi_export
+```
+
+Put your seed PDFs in `examples\papers\` first (they stay out of git). This ingests every PDF in the folder, extracts and verifies evidence, appraises, ranks and writes `pi_export\report.html`.
+
+## Search terms: automatic expansion
+
+You write the concept blocks once (for example `prompt injection` / `PDF` / `detection`). `slr terms expand` then finds the other ways papers name each concept and adds the ones that pass the checks:
+
+1. **Variants**: British/American spelling (defence/defense, sanitisation/sanitization), compounds (dataset/data set), acronyms in both directions (LLM/large language model).
+2. **Thesaurus**: synonyms, narrower and related terms for common ML/AI and LLM-security concepts (`src/slr_assistant/terms/thesaurus.json`; add your own with `--thesaurus my.json`).
+3. **Vocabulary mining**: it collects relevant papers (your known papers, papers citing them and cited by them, OpenAlex semantic search on each research question, the pilot query) and finds the phrases that papers missing one concept block use instead (for example `goal hijacking`, `hidden instructions`). It also reads acronyms the papers define.
+4. **Local model** (`--llm`, Ollama): proposes further terms and labels the mined phrases as synonym / narrower / related / unrelated.
+5. **Live validation**: for each candidate, one OpenAlex request counts the records it adds beyond the current block and scores a sample of them against the review topic. Synonyms and narrower terms are accepted when they add on-topic records; related and mined terms need a stricter topicality score; broader terms and terms that would flood screening are rejected with the reason.
+6. **Recall**: with known papers recorded (`slr gate gold`), it reports how many the query finds before and after expansion.
+
+Accepted terms become a new protocol version. Do this **before** freezing a formal protocol; after freezing, `slr terms apply --note "..."` records a deviation.
+
+```powershell
+slr gate gold gold_papers.txt        # 10-20 DOIs you know must be found (strongly recommended)
+slr terms lint                       # PRESS-style checks of the current strategy
+slr terms expand --llm               # everything automatic; prints progress
+slr terms list --status proposed     # terms that need your decision
+slr terms accept 14 15 --reviewer alim ; slr terms reject 16 --reviewer alim --reason "off topic"
+slr terms add 0 "instruction hijacking" --reviewer alim
+slr terms apply                      # write accepted terms into the protocol
+slr terms report -o search_strategy.md   # appendix for the paper: every term, origin, evidence, decision
+```
+
+Beyond keywords, `slr search everything` also runs OpenAlex semantic search (meaning, not words) and Semantic Scholar recommendations from your known and included papers, so papers with unusual wording are still found.
+
+## Formal review workflow
+
+```powershell
+$env:SLR_DB = "review.slr.sqlite"
+slr init "PDF prompt-injection SLR" --mode formal
+slr protocol set examples\protocol_prompt_injection.json
+slr gate gold gold_papers.txt             # known papers: used for term mining and recall
+slr terms expand --llm                    # expand and validate search terms (before freezing)
+slr protocol queries                      # exact strings each source will receive
+slr protocol freeze --registration https://osf.io/XXXXX
+slr search everything --max 500           # 3 databases + semantic search + similar papers
+slr import scopus_export.ris
+slr dedup ; slr merges                    # resolve with: slr merge-resolve ID --accept --reviewer you
+slr rank ; slr ranked --dimension relevance --rq 1
+slr screen suggest
+slr screen decide 12 include --reviewer alim
+slr screen kappa alim rina
+slr snowball 12 --direction backward ; slr snowball 12 --direction forward
+slr ingest 12 paper12.pdf ; slr extract ; slr appraise
+slr questions 3                           # reviewer questions for study 3
+slr evidence list --study 3 ; slr evidence confirm 41 --reviewer alim
+slr rate 3 leakage not_met --reviewer alim --evidence 41
+slr compare --metric f1 ; slr conflicts ; slr coverage
+slr gap create --rq 2 --population "..." --condition "..." --comparator "..." --outcome "false positive rate" --min-experiment "..." --closure "..."
+slr gap investigate 1 ; slr gap map
+slr claim add "..." --evidence 41,57 ; slr claim approve 1 --reviewer alim
+slr gate gold gold_papers.txt ; slr gate check
+slr export all out ; slr export bundle out\open_data.zip --doi 10.5281/zenodo.XXXX
+```
+
+## Layout
+
+```
+src/slr_assistant/
+  models.py      vocabulary: statuses, ratings, 12 aspects, result passport, protocol, gap claim
+  db.py          SQLite store, schema, audit log
+  protocol.py    versions, freeze, deviations, query builders
+  search/        connectors, polite HTTP, RIS/BibTeX importers, logged runs, snowballing, semantic + similar
+  terms/         search-term expansion: variants, thesaurus, mining, model, live validation, lint
+  dedup.py       Record -> Report -> Study, merge candidates, reconciliation
+  pdf/parser.py  sections, tables, hidden-text and injection flags, parse report
+  ingest.py      hash-cached ingestion, stale marking on new versions
+  extract/       metrics + passport, facts, pipeline
+  llm/           Ollama backend, guarded extraction (verified quotes only)
+  registry.py    add / verify / confirm / correct evidence, dependency propagation
+  appraisal.py   12-aspect ratings, reviewer questions, kappa
+  ranking.py     five dimensions with reasons
+  screening.py   suggestions, decisions, kappa, adjudication, audit sample
+  compare.py     comparability, conflicts, coverage map
+  gaps.py        gap cards, counter-evidence, feasibility, opportunity map
+  claims.py      synthesis claims and traceability
+  gate.py        submission-ready gate
+  export/        PRISMA, HTML report, matrix, BibTeX, bundle
+  cli.py         `slr` command
+```
+
+## Known limits (v0.2)
+
+* Command line and HTML report only; no interactive web UI yet.
+* The local-model path is tested against a mocked Ollama server, not yet against a real model on your GPU.
+* Live API calls were tested with recorded responses; run `pytest -m live` on a machine with internet access. The OpenAlex query syntax used by term validation (Boolean `NOT`, semantic search with year filters) was checked against the live API on 2026-12-09.
+* Term mining reads titles and abstracts only; Scopus/WoS/IEEE/ACM have no free API here, so their query strings are printed by `slr protocol queries` for you to run and import.
+* Without an OpenAlex API key the free daily budget covers roughly one full expansion run (about 70 search requests); set `OPENALEX_API_KEY` for more.
+* PDF parsing uses PyMuPDF heuristics. Complex multi-level headers and figure-embedded results may need a reviewer correction; the verifier rejects anything it cannot re-locate.
+* The 12-aspect checklist is the REFORMS-based draft from the proposal deck; replace it in `models.py` if your earlier list differs.
+* Gate thresholds (kappa 0.6, recall 0.95, 3 databases, 90-day search freshness) are proposals; change them with `gate_config` in the `meta` table.

@@ -1,0 +1,15 @@
+__pycache__/
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+*.sqlite
+*.sqlite-*
+demo_out/
+slr_export/
+*.slr.sqlite
+*_export/
+out/
+examples/papers/*.pdf
+examples/papers/**/*.pdf

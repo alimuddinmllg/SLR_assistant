@@ -1,0 +1,74 @@
+"""Polite HTTP client: per-host rate limiting, retry with backoff on 429/5xx, timeouts."""
+
+from __future__ import annotations
+
+import os
+import time
+from typing import Any
+from urllib.parse import urlparse
+
+import httpx
+
+USER_AGENT = "slr-assistant/0.2 (systematic review tool)"
+
+
+class HttpError(RuntimeError):
+    pass
+
+
+class PoliteClient:
+    def __init__(self, min_interval: dict[str, float] | None = None, max_retries: int = 4,
+                 timeout: float = 30.0, client: httpx.Client | None = None, sleep=time.sleep):
+        self.min_interval = {"export.arxiv.org": 3.0, "api.semanticscholar.org": 1.1, "api.openalex.org": 0.12}  # OpenAlex: 10 req/s without key
+        if min_interval:
+            self.min_interval.update(min_interval)
+        self.max_retries = max_retries
+        self._last: dict[str, float] = {}
+        self._sleep = sleep
+        headers = {"User-Agent": USER_AGENT}
+        if key := os.environ.get("S2_API_KEY"):
+            headers["x-api-key"] = key
+        self.client = client or httpx.Client(timeout=timeout, headers=headers, follow_redirects=True)
+
+    def _throttle(self, host: str) -> None:
+        gap = self.min_interval.get(host, 0.0)
+        last = self._last.get(host)
+        if last is not None and gap:
+            wait = gap - (time.monotonic() - last)
+            if wait > 0:
+                self._sleep(wait)
+        self._last[host] = time.monotonic()
+
+    def get(self, url: str, params: dict[str, Any] | None = None) -> httpx.Response:
+        return self._request("GET", url, params, None)
+
+    def post_json(self, url: str, params: dict[str, Any] | None, body: Any) -> Any:
+        return self._request("POST", url, params, body).json()
+
+    def _request(self, method: str, url: str, params: dict[str, Any] | None, body: Any) -> httpx.Response:
+        host = urlparse(url).netloc
+        err: Exception | None = None
+        for attempt in range(self.max_retries + 1):
+            self._throttle(host)
+            try:
+                r = (self.client.get(url, params=params) if method == "GET"
+                     else self.client.post(url, params=params, json=body))
+            except httpx.TransportError as e:  # network hiccup
+                err = e
+            else:
+                if r.status_code == 200:
+                    return r
+                if r.status_code in (429, 500, 502, 503, 504):
+                    retry_after = r.headers.get("Retry-After")
+                    delay = float(retry_after) if retry_after and retry_after.isdigit() else 2 ** attempt
+                    err = HttpError(f"{r.status_code} from {host}")
+                    if attempt < self.max_retries:
+                        self._sleep(min(delay, 60))
+                    continue
+                raise HttpError(f"{r.status_code} from {host}: {r.text[:300]}")
+            if attempt < self.max_retries:
+                self._sleep(min(2 ** attempt, 60))
+        raise HttpError(f"giving up on {url} after {self.max_retries + 1} attempts: {err}")
+
+    def get_json(self, url: str, params: dict[str, Any] | None = None) -> Any:
+        return self.get(url, params).json()
