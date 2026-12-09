@@ -30,7 +30,7 @@ conda activate slr
 git clone https://github.com/alimuddinmllg/SLR_assistant.git
 cd SLR_assistant
 pip install -e ".[dev]"
-pytest                      # 120 tests, about 30 s
+pytest                      # 132 tests, about 35 s
 python examples\demo.py demo_out
 start demo_out\export\report.html
 ```
@@ -44,6 +44,22 @@ Optional:
 * OCR for scanned PDFs: install Tesseract and pass `--ocr`.
 * OpenAlex API key (free, strongly recommended since 2026: about 10x the daily budget without one): get it at openalex.org, then `setx OPENALEX_API_KEY yourkey`. Semantic Scholar key: `setx S2_API_KEY yourkey`. The keys are sent but never logged.
 * Live API checks from your machine: `pytest -m live`.
+
+## Web interface
+
+```powershell
+slr web
+```
+
+Opens `http://127.0.0.1:8765/` for the reviews in the current folder (or `--workspace D:\reviews`). From the browser you can:
+
+* **Start a review from a topic**: the same pipeline as `slr topic`, running in the background with a live log.
+* **Start a review from your PDFs**: upload PDFs; title, DOI and year are read and checked, evidence is extracted, papers are appraised, ranked and pre-screened.
+* **Screen papers**: ranked by relevance to any research question, with the machine suggestion and its reasons, abstract, venue and authors. Include, exclude or mark unclear with a click or the keyboard (`j`/`k` move, `i`/`e`/`u` decide, `r` reason). Several reviewers can screen under their own names; disagreements show as conflicts. Filter by not screened, included, excluded, unclear or conflicts; switch to full-text screening (exclusions need a reason there).
+* **Edit the protocol** (saved as a new version; a frozen protocol logs a deviation).
+* **Build and read the report**, and download the matrix CSV, BibTeX, PRISMA flow and search log.
+
+The browser and the `slr` command work on the same `.slr.sqlite` files. The server listens on 127.0.0.1 only and refuses requests from other hosts or web pages.
 
 ## Quick start from a topic
 
@@ -133,6 +149,7 @@ src/slr_assistant/
   pdf/parser.py  sections, tables, hidden-text and injection flags, parse report
   pdf/metadata.py title, authors, DOI, year, venue, type, abstract from page 1 + OpenAlex/Crossref check
   topic.py       topic -> drafted protocol -> expanded terms -> searches -> ranked, screened set
+  web/           FastAPI app + Jinja templates: topic/PDF jobs, screening, protocol, report (`slr web`)
   ingest.py      hash-cached ingestion, stale marking on new versions
   extract/       metrics + passport, facts, pipeline
   llm/           Ollama backend, guarded extraction (verified quotes only)
@@ -148,9 +165,9 @@ src/slr_assistant/
   cli.py         `slr` command
 ```
 
-## Known limits (v0.3)
+## Known limits (v0.4)
 
-* Command line and HTML report only; no interactive web UI yet.
+* The web interface covers starting a review, screening, protocol edits and the report. Evidence confirmation, appraisal ratings, gap cards and claims are still done with the `slr` command. Background jobs live in the server process: restarting `slr web` forgets the job log (the review database keeps everything).
 * Tested live on 2026-12-09 with `qwen3.5:9b` on Ollama: `slr topic "fake review detection"` drafted the protocol in about 15 s and found 449 records (390 papers after duplicates). The model's term proposals can drift (for example "astroturfing" also brings in Twitter-bot papers) and vocabulary mining can accept fragments; review `slr terms list` before a formal search.
 * Page-1 metadata was checked on seven real PDFs (ACL-style proceedings, a Word-made journal article, a repository thesis cover, an Indonesian journal): all titles, DOIs, years and venues correct. Unusual layouts (title set smaller than the journal banner, scanned first pages) can still need `--title` / `--doi` / `--year` on `slr add-pdf`.
 * Live API calls were tested with recorded responses; run `pytest -m live` on a machine with internet access. The OpenAlex query syntax used by term validation (Boolean `NOT`, semantic search with year filters) was checked against the live API on 2026-12-09.

@@ -640,6 +640,18 @@ def export_bundle(zip_path: Path = typer.Argument(Path("slr_open_data.zip")), do
 # ------------------------------------------------------------------------------ one-shot exploration
 
 @app.command()
+def web(workspace: Path = typer.Option(Path("."), help="Folder holding the review databases (*.slr.sqlite)."),
+        port: int = typer.Option(8765, help="Port on 127.0.0.1."),
+        browser: bool = typer.Option(True, "--browser/--no-browser", help="Open the page in your browser.")) -> None:
+    """Web interface: start a review from a topic or PDFs, screen papers, read the report (local only)."""
+    from .web.app import serve
+
+    typer.echo(f"SLR Assistant web interface on http://127.0.0.1:{port}/ (folder {workspace.resolve()}); Ctrl+C stops it",
+               err=True)
+    serve(workspace, port=port, open_browser=browser)
+
+
+@app.command()
 def topic(text: str = typer.Argument(..., help="The review topic in plain words, e.g. \"fake review detection\""),
           llm: bool = typer.Option(True, "--llm/--no-llm", help="Let the local model draft the protocol and propose terms."),
           model: Optional[str] = typer.Option(None, help="Ollama model (default SLR_LLM_MODEL or qwen3.5:9b)."),

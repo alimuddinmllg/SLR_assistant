@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "slr-assistant"
-version = "0.3.0"
+version = "0.4.0"
 description = "Evidence-first systematic literature review assistant for ML/AI research. Every exported claim traces to a page, table cell and snippet."
 readme = "README.md"
 requires-python = ">=3.10"
@@ -17,6 +17,9 @@ dependencies = [
   "rapidfuzz>=3.6",
   "jinja2>=3.1",
   "truststore>=0.9",
+  "fastapi>=0.110",
+  "uvicorn>=0.29",
+  "python-multipart>=0.0.9",
 ]
 
 [project.optional-dependencies]
@@ -29,7 +32,7 @@ slr = "slr_assistant.cli:app"
 where = ["src"]
 
 [tool.setuptools.package-data]
-slr_assistant = ["export/templates/*.j2", "terms/*.json"]
+slr_assistant = ["export/templates/*.j2", "terms/*.json", "web/templates/*.j2"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -55,4 +58,4 @@ check_untyped_defs = true
 
 [tool.ruff.lint.isort]
 known-first-party = ["slr_assistant"]
-known-local-folder = ["conftest", "pdfgen", "test_search"]
+known-local-folder = ["conftest", "pdfgen", "test_search", "test_topic"]

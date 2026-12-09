@@ -9,7 +9,7 @@ from urllib.parse import urlparse
 
 import httpx
 
-USER_AGENT = "slr-assistant/0.3 (systematic review tool)"
+USER_AGENT = "slr-assistant/0.4 (systematic review tool)"
 
 
 def ssl_verify() -> Any:

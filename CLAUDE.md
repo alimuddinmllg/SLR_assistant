@@ -86,6 +86,10 @@ An evidence entry is only included in a final export if its `status` is `auto_ve
 
 Concept blocks are OR-within / AND-between. `slr terms expand` runs in order: (1) spelling/compound/acronym variants, (2) thesaurus (`terms/thesaurus.json`), (3) vocabulary mining from known+related papers, (4) optional Ollama proposals, (5) live OpenAlex validation of each candidate. Only terms that add on-topic records within budget are accepted. The full decision log is written by `slr terms report` for the PRISMA-S appendix.
 
+### Web interface (`web/`)
+
+`slr web` serves `web/app.py:create_app(workspace)` with uvicorn on 127.0.0.1. Each `*.slr.sqlite` in the workspace is a review (name = file stem, must be a slug). Long steps run as in-process background `Job`s (`run_jobs_inline=True` in tests). A middleware rejects non-local Host/Origin headers. Templates are in `web/templates/*.j2` (autoescaped; use the `tojson` filter for values inside `<script>`). Tests use FastAPI's TestClient with respx-mocked APIs and `StaticBackend`.
+
 ### CLI structure (`cli.py`)
 
 Built with Typer. Sub-commands are grouped into sub-typers (`protocol`, `terms`, `screen`, `evidence`, `gap`, `claim`, `gate`, `export`). The database path comes from `--db` or `SLR_DB`; the `store()` helper reads whichever is set.

@@ -1,0 +1,67 @@
+{% extends "base.html.j2" %}
+{% block main %}
+<h1>Your reviews</h1>
+<p class="muted small">Folder: {{ workspace }}. Each review is one <code>.slr.sqlite</code> file here; the <code>slr</code> command works on the same files.</p>
+
+{% if reviews %}
+<div class="card">
+<table>
+  <thead><tr><th>Review</th><th>Mode</th><th>Papers</th><th>Screened</th><th>Changed</th></tr></thead>
+  <tbody>
+  {% for r in reviews %}
+    <tr>
+      {% if r.error %}<td>{{ r.name }}</td><td colspan="4" class="d-exclude small">cannot open: {{ r.error }}</td>
+      {% else %}
+      <td><a href="/r/{{ r.name }}">{{ r.title }}</a><div class="muted small">{{ r.name }}</div></td>
+      <td>{{ r.mode or "" }}</td><td>{{ r.reports }}</td><td>{{ r.screened }} / {{ r.reports }}</td><td class="small">{{ r.modified }}</td>
+      {% endif %}
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% else %}
+<p class="muted">No reviews in this folder yet. Start one below.</p>
+{% endif %}
+
+{% if jobs %}
+<h2>Recent jobs</h2>
+<div class="card"><table><tbody>
+{% for j in jobs %}<tr><td><a href="/jobs/{{ j.id }}">{{ j.kind }} · {{ j.review }}</a></td><td class="d-{{ 'include' if j.status == 'done' else ('exclude' if j.status == 'failed' else 'unclear') }}">{{ j.status }}</td><td class="small muted">{{ j.started }}</td></tr>{% endfor %}
+</tbody></table></div>
+{% endif %}
+
+<div class="grid" style="margin-top:20px">
+  <form class="card" method="post" action="/reviews/topic">
+    <h3>New review from a topic</h3>
+    <p class="muted small">Drafts a protocol, expands and tests the search terms, searches OpenAlex, Semantic Scholar and arXiv, removes duplicates, ranks the papers and suggests screening decisions. Takes a few minutes.</p>
+    <label for="topic">Topic</label>
+    <input type="text" id="topic" name="topic" required minlength="3" placeholder="e.g. fake review detection">
+    <label for="tname">Short name (optional)</label>
+    <input type="text" id="tname" name="name" placeholder="fake_reviews">
+    <div class="row">
+      <div><label for="yf">From year</label><input type="number" id="yf" name="year_from" min="1950" max="2100"></div>
+      <div><label for="yt">To year</label><input type="number" id="yt" name="year_to" min="1950" max="2100"></div>
+      <div><label for="mx">Max per source</label><input type="number" id="mx" name="max_results" value="100" min="10" max="1000"></div>
+    </div>
+    <label class="check"><input type="checkbox" name="llm" value="true" checked> Use the local model (Ollama) to draft the protocol</label>
+    <label class="check"><input type="checkbox" name="expand" value="true" checked> Expand and validate search terms</label>
+    <label class="check"><input type="checkbox" name="semantic" value="true" checked> Add OpenAlex semantic search</label>
+    <p><button class="primary" type="submit">Start search</button></p>
+  </form>
+
+  <form class="card" method="post" action="/reviews/pdfs" enctype="multipart/form-data">
+    <h3>New review from your PDFs</h3>
+    <p class="muted small">Reads each PDF (title, DOI, year, venue, sections, tables), extracts and verifies evidence, appraises, ranks and writes the report. PDFs are copied into this folder only.</p>
+    <label for="pdfs">PDF files</label>
+    <input type="file" id="pdfs" name="files" accept="application/pdf,.pdf" multiple required>
+    <label for="ptopic">What the review is about</label>
+    <input type="text" id="ptopic" name="topic" placeholder="e.g. fake review detection and review helpfulness">
+    <label for="pname">Short name (optional)</label>
+    <input type="text" id="pname" name="name">
+    <label class="check"><input type="checkbox" name="lookup" value="true" checked> Check title, DOI and year online (OpenAlex, Crossref)</label>
+    <label class="check"><input type="checkbox" name="llm" value="true"> Use the local model to draft the protocol</label>
+    <p><button class="primary" type="submit">Read PDFs</button></p>
+  </form>
+</div>
+{% endblock %}

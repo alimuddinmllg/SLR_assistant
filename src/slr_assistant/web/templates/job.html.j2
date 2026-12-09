@@ -1,0 +1,33 @@
+{% extends "base.html.j2" %}
+{% block title %}{{ job.kind }} · {{ job.review }}{% endblock %}
+{% block nav %}<a href="/">Reviews</a>{% endblock %}
+{% block main %}
+<h1>{{ "Search from topic" if job.kind == "topic" else "Reading PDFs" }}: {{ job.review }}</h1>
+<p id="status" class="d-{{ 'include' if job.status == 'done' else ('exclude' if job.status == 'failed' else 'unclear') }}">{{ job.status }}</p>
+<pre class="log" id="log">{{ job.log | join("\n") }}</pre>
+<p id="next" {% if job.status == "running" %}hidden{% endif %}>
+  <a class="btn primary" href="/r/{{ job.review }}">Open the review</a>
+  <a class="btn" href="/r/{{ job.review }}/screen">Start screening</a>
+</p>
+<script>
+(function(){
+  const id = {{ job.id | tojson }};
+  const logEl = document.getElementById("log"), st = document.getElementById("status"), next = document.getElementById("next");
+  async function poll(){
+    try{
+      const r = await fetch("/api/jobs/" + id); if(!r.ok) return;
+      const j = await r.json();
+      const atEnd = logEl.scrollTop + logEl.clientHeight >= logEl.scrollHeight - 20;
+      logEl.textContent = j.log.join("\n") + (j.error ? "\n" + j.error : "");
+      if(atEnd) logEl.scrollTop = logEl.scrollHeight;
+      st.textContent = j.status;
+      st.className = j.status === "done" ? "d-include" : (j.status === "failed" ? "d-exclude" : "d-unclear");
+      if(j.status !== "running"){ next.hidden = false; return; }
+    }catch(e){}
+    setTimeout(poll, 1500);
+  }
+  logEl.scrollTop = logEl.scrollHeight;
+  if({{ (job.status == "running") | tojson }}) setTimeout(poll, 800);
+})();
+</script>
+{% endblock %}

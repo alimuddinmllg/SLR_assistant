@@ -1,0 +1,65 @@
+{% extends "base.html.j2" %}
+{% block title %}{{ s.protocol.title if s.protocol else name }}{% endblock %}
+{% block nav %}<a href="/">Reviews</a><a href="/r/{{ name }}/screen">Screen</a><a href="/r/{{ name }}/protocol">Protocol</a>{% if has_report %}<a href="/r/{{ name }}/files/report.html" target="_blank" rel="noopener">Report</a>{% endif %}{% endblock %}
+{% block main %}
+<h1>{{ s.protocol.title if s.protocol else name }}</h1>
+<p class="muted small">{{ name }} · {{ s.project.mode or "" }} mode{% if s.protocol_version %} · protocol v{{ s.protocol_version.version }}{% if s.protocol_version.frozen %} (frozen){% endif %}{% endif %}</p>
+
+{% for j in running %}<div class="card">A job is running: <a href="/jobs/{{ j.id }}">{{ j.kind }}</a>. Counts update when it finishes.</div>{% endfor %}
+
+<div class="stats">
+  <div class="stat"><b>{{ s.counts.records }}</b><span>records found</span></div>
+  <div class="stat"><b>{{ s.counts.reports }}</b><span>after duplicates</span></div>
+  <div class="stat"><b>{{ s.counts.pdfs }}</b><span>with full text</span></div>
+  <div class="stat"><b>{{ s.counts.evidence }}</b><span>evidence entries</span></div>
+  <div class="stat"><b class="d-include">{{ s.screening.include }}</b><span>included</span></div>
+  <div class="stat"><b class="d-exclude">{{ s.screening.exclude }}</b><span>excluded</span></div>
+  <div class="stat"><b class="d-pending">{{ s.screening.pending }}</b><span>not screened</span></div>
+</div>
+
+<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px">
+  <a class="btn primary" href="/r/{{ name }}/screen?show=pending">Screen papers</a>
+  <form method="post" action="/r/{{ name }}/report" style="margin:0"><button type="submit">Build report</button></form>
+  <form method="post" action="/r/{{ name }}/rank" style="margin:0"><button type="submit" title="Recompute rankings and machine suggestions">Re-rank</button></form>
+</div>
+
+{% if s.protocol %}
+<h2>Research questions</h2>
+<div class="card">
+  <ol style="margin:0;padding-left:20px">{% for q in s.protocol.research_questions %}<li>{{ q }}</li>{% endfor %}</ol>
+</div>
+<h2>Search strategy</h2>
+<div class="card small">
+  {% for b in s.protocol.search_terms %}<div style="margin-bottom:6px">{% if not loop.first %}<b>AND</b> {% endif %}( {% for t in b %}<span class="chip">{{ t }}</span>{% endfor %})</div>{% endfor %}
+  {% if s.protocol.year_from or s.protocol.year_to %}<div class="muted">Years {{ s.protocol.year_from or "…" }}–{{ s.protocol.year_to or "…" }}</div>{% endif %}
+</div>
+{% endif %}
+
+{% if s.top %}
+<h2>Most relevant to RQ1</h2>
+<div class="card"><table><tbody>
+{% for r in s.top %}<tr><td style="width:60px">{{ "%.2f"|format(r.score) if r.score is not none else "–" }}</td><td>{{ r.title }}</td><td class="small muted">{{ r.year or "" }}</td></tr>{% endfor %}
+</tbody></table></div>
+{% endif %}
+
+{% if s.searches %}
+<h2>Searches</h2>
+<div class="card"><table>
+<thead><tr><th>Source</th><th>Kind</th><th>Status</th><th>Records</th><th>When</th></tr></thead><tbody>
+{% for r in s.searches %}<tr><td>{{ r.source }}</td><td>{{ r.kind }}</td><td class="{{ 'd-exclude' if r.status == 'failed' else '' }}" title="{{ r.error or '' }}">{{ r.status }}</td><td>{{ r.n_results if r.n_results is not none else "" }}</td><td class="small muted">{{ (r.executed_at or "")[:16] }}</td></tr>{% endfor %}
+</tbody></table></div>
+{% endif %}
+
+{% if has_report %}
+<h2>Exports</h2>
+<div class="card small">
+  <a href="/r/{{ name }}/files/report.html" target="_blank" rel="noopener">report.html</a> ·
+  <a href="/r/{{ name }}/files/slr_matrix.csv">slr_matrix.csv</a> ·
+  <a href="/r/{{ name }}/files/included.bib">included.bib</a> ·
+  <a href="/r/{{ name }}/files/prisma_flow.svg" target="_blank" rel="noopener">prisma_flow.svg</a> ·
+  <a href="/r/{{ name }}/files/search_log.md">search_log.md</a> ·
+  <a href="/r/{{ name }}/files/synthesis.md">synthesis.md</a> ·
+  <a href="/r/{{ name }}/files/ai_use_statement.txt">ai_use_statement.txt</a>
+</div>
+{% endif %}
+{% endblock %}

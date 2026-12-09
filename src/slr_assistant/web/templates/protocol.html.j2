@@ -1,0 +1,16 @@
+{% extends "base.html.j2" %}
+{% block title %}Protocol · {{ name }}{% endblock %}
+{% block nav %}<a href="/">Reviews</a><a href="/r/{{ name }}">Overview</a><a href="/r/{{ name }}/screen">Screen</a>{% endblock %}
+{% block main %}
+<h1>Protocol</h1>
+<p class="muted small">{% if version %}Version {{ version.version }}{% if version.frozen %}, frozen: saving creates a logged deviation, so give a reason{% endif %}.{% else %}No protocol yet.{% endif %}
+Fields: title, research_questions, inclusion_criteria, exclusion_criteria, search_terms (concept blocks: OR inside, AND between), sources, year_from, year_to, domain, project_resources.</p>
+{% if error %}<p class="error">Not saved: {{ error }}</p>{% endif %}
+<form method="post" action="/r/{{ name }}/protocol" class="card">
+  <label for="content">Protocol (JSON)</label>
+  <textarea id="content" name="content" rows="26" spellcheck="false">{{ text }}</textarea>
+  <label for="note">Reason for the change</label>
+  <input type="text" id="note" name="note" placeholder="e.g. added 'opinion spam' to block 1">
+  <p><button class="primary" type="submit">Save as a new version</button> <span class="muted small">Re-run the search from the command line (<code>slr search all</code>) to use the new terms.</span></p>
+</form>
+{% endblock %}
