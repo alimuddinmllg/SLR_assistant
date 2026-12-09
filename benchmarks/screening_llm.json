@@ -1,0 +1,338 @@
+{
+ "reviews": [
+  {
+   "review": "Abgaz_2023",
+   "review_title": "Decomposition of Monolith Applications Into Microservices Architectures: A Systematic Review",
+   "protocol_by": "ollama:qwen3.5:9b",
+   "search_terms": [
+    [
+     "monolithic application",
+     "monolith architecture",
+     "single-tier application",
+     "legacy system",
+     "enterprise application"
+    ],
+    [
+     "microservices",
+     "microservice architecture",
+     "distributed system",
+     "service-oriented architecture",
+     "SOA"
+    ]
+   ],
+   "n": 288,
+   "n_included": 11,
+   "auc": 0.7717,
+   "recall_at_10pct": 0.182,
+   "recall_at_20pct": 0.455,
+   "recall_at_50pct": 0.909,
+   "wss_at_95": 0.436,
+   "screened_for_95pct_recall": 148,
+   "suggestions": {
+    "include": 52,
+    "exclude": 14,
+    "unclear": 222
+   },
+   "included_suggested_include": 5,
+   "included_suggested_unclear": 6,
+   "included_suggested_exclude": 0,
+   "suggestion_recall": 1.0,
+   "workload_cut": 0.049
+  },
+  {
+   "review": "Lewowski_2021",
+   "review_title": "How far are we from reproducible research on code smell detection? A systematic literature review",
+   "protocol_by": "ollama:qwen3.5:9b",
+   "search_terms": [
+    [
+     "reproducibility",
+     "replication",
+     "repeatability",
+     "verifiability",
+     "open science",
+     "transparent reporting",
+     "benchmarking"
+    ],
+    [
+     "code smell",
+     "bad smell",
+     "smell",
+     "anti-pattern",
+     "code quality issue",
+     "maintainability problem",
+     "refactoring candidate"
+    ]
+   ],
+   "n": 329,
+   "n_included": 9,
+   "auc": 0.8908,
+   "recall_at_10pct": 0.444,
+   "recall_at_20pct": 0.778,
+   "recall_at_50pct": 1.0,
+   "wss_at_95": 0.658,
+   "screened_for_95pct_recall": 96,
+   "suggestions": {
+    "include": 74,
+    "exclude": 37,
+    "unclear": 218
+   },
+   "included_suggested_include": 7,
+   "included_suggested_unclear": 2,
+   "included_suggested_exclude": 0,
+   "suggestion_recall": 1.0,
+   "workload_cut": 0.112
+  },
+  {
+   "review": "Zakeri-Nasrabadi_2023a",
+   "review_title": "A Systematic Literature Review on the Code Smells Datasets and Validation Mechanisms",
+   "protocol_by": "ollama:qwen3.5:9b",
+   "search_terms": [
+    [
+     "code smell",
+     "bad smell",
+     "smell",
+     "code odor",
+     "anti-pattern"
+    ],
+    [
+     "dataset",
+     "data set",
+     "benchmark",
+     "corpus",
+     "collection"
+    ]
+   ],
+   "n": 627,
+   "n_included": 9,
+   "auc": 0.9256,
+   "recall_at_10pct": 0.778,
+   "recall_at_20pct": 0.778,
+   "recall_at_50pct": 1.0,
+   "wss_at_95": 0.711,
+   "screened_for_95pct_recall": 150,
+   "suggestions": {
+    "include": 53,
+    "exclude": 231,
+    "unclear": 342
+   },
+   "included_suggested_include": 7,
+   "included_suggested_unclear": 2,
+   "included_suggested_exclude": 0,
+   "suggestion_recall": 1.0,
+   "workload_cut": 0.368
+  },
+  {
+   "review": "Adamo_2021",
+   "review_title": "What is a process model composed of?",
+   "protocol_by": "ollama:qwen3.5:9b",
+   "search_terms": [
+    [
+     "process model",
+     "workflow",
+     "pipeline",
+     "dataflow graph",
+     "computational graph"
+    ],
+    [
+     "component",
+     "node",
+     "layer",
+     "module",
+     "operator"
+    ]
+   ],
+   "n": 1151,
+   "n_included": 16,
+   "auc": 0.6275,
+   "recall_at_10pct": 0.062,
+   "recall_at_20pct": 0.312,
+   "recall_at_50pct": 0.75,
+   "wss_at_95": 0.143,
+   "screened_for_95pct_recall": 929,
+   "suggestions": {
+    "include": 29,
+    "exclude": 370,
+    "unclear": 752
+   },
+   "included_suggested_include": 0,
+   "included_suggested_unclear": 13,
+   "included_suggested_exclude": 3,
+   "suggestion_recall": 0.812,
+   "workload_cut": 0.321
+  },
+  {
+   "review": "Dornauer_2023",
+   "review_title": "Energy-Saving Strategies for Mobile Web Apps and their Measurement: Results from a Decade of Research",
+   "protocol_by": "ollama:qwen3.5:9b",
+   "search_terms": [
+    [
+     "mobile",
+     "smartphone",
+     "handheld",
+     "tablet",
+     "wireless device"
+    ],
+    [
+     "web application",
+     "web app",
+     "browser-based application",
+     "client-side web",
+     "hybrid app"
+    ]
+   ],
+   "n": 259,
+   "n_included": 5,
+   "auc": 0.9181,
+   "recall_at_10pct": 0.6,
+   "recall_at_20pct": 0.8,
+   "recall_at_50pct": 1.0,
+   "wss_at_95": 0.726,
+   "screened_for_95pct_recall": 58,
+   "suggestions": {
+    "include": 36,
+    "exclude": 83,
+    "unclear": 140
+   },
+   "included_suggested_include": 4,
+   "included_suggested_unclear": 1,
+   "included_suggested_exclude": 0,
+   "suggestion_recall": 1.0,
+   "workload_cut": 0.32
+  },
+  {
+   "review": "Appenzeller-Herzog_2019",
+   "review_title": "Comparative effectiveness of common therapies for Wilson disease: A systematic review and meta‐analysis of controlled studies",
+   "protocol_by": "ollama:qwen3.5:9b",
+   "search_terms": [
+    [
+     "Wilson disease",
+     "hepatolenticular degeneration",
+     "copper metabolism disorder"
+    ],
+    [
+     "chelation therapy",
+     "penicillamine treatment",
+     "trientine therapy",
+     "tetrathiomolybdate administration",
+     "zinc salt therapy"
+    ]
+   ],
+   "n": 582,
+   "n_included": 8,
+   "auc": 0.8101,
+   "recall_at_10pct": 0.25,
+   "recall_at_20pct": 0.5,
+   "recall_at_50pct": 1.0,
+   "wss_at_95": 0.493,
+   "screened_for_95pct_recall": 266,
+   "suggestions": {
+    "include": 90,
+    "exclude": 47,
+    "unclear": 441
+   },
+   "included_suggested_include": 3,
+   "included_suggested_unclear": 5,
+   "included_suggested_exclude": 0,
+   "suggestion_recall": 1.0,
+   "workload_cut": 0.081
+  },
+  {
+   "review": "Donners_2021",
+   "review_title": "Pharmacokinetics and Associated Efficacy of Emicizumab in Humans: A Systematic Review",
+   "protocol_by": "ollama:qwen3.5:9b",
+   "search_terms": [
+    [
+     "emicizumab",
+     "ALN-TPD01",
+     "Hemlibra"
+    ],
+    [
+     "pharmacokinetics",
+     "PK",
+     "exposure",
+     "clearance",
+     "half-life",
+     "bioavailability",
+     "area under curve",
+     "AUC"
+    ],
+    [
+     "efficacy",
+     "bleeding frequency",
+     "inhibitor status",
+     "hemostatic efficacy",
+     "clinical response",
+     "bleeding events",
+     "prophylaxis",
+     "on-demand treatment"
+    ]
+   ],
+   "n": 119,
+   "n_included": 14,
+   "auc": 0.8007,
+   "recall_at_10pct": 0.357,
+   "recall_at_20pct": 0.5,
+   "recall_at_50pct": 0.929,
+   "wss_at_95": 0.37,
+   "screened_for_95pct_recall": 69,
+   "suggestions": {
+    "include": 32,
+    "exclude": 5,
+    "unclear": 77
+   },
+   "included_suggested_include": 8,
+   "included_suggested_unclear": 6,
+   "included_suggested_exclude": 0,
+   "suggestion_recall": 1.0,
+   "workload_cut": 0.042
+  },
+  {
+   "review": "van_de_Schoot_2025",
+   "review_title": "The hunt for the last relevant paper: blending the best of humans and AI",
+   "protocol_by": "ollama:qwen3.5:9b",
+   "search_terms": [
+    [
+     "human expert",
+     "human feedback",
+     "human in loop",
+     "active learning",
+     "crowdsourcing"
+    ],
+    [
+     "machine learning",
+     "deep learning",
+     "neural networks",
+     "artificial intelligence",
+     "automated reasoning"
+    ]
+   ],
+   "n": 6947,
+   "n_included": 100,
+   "auc": 0.3966,
+   "recall_at_10pct": 0.08,
+   "recall_at_20pct": 0.11,
+   "recall_at_50pct": 0.34,
+   "wss_at_95": -0.006,
+   "screened_for_95pct_recall": 6644,
+   "suggestions": {
+    "include": 19,
+    "exclude": 5348,
+    "unclear": 1570
+   },
+   "included_suggested_include": 0,
+   "included_suggested_unclear": 11,
+   "included_suggested_exclude": 89,
+   "suggestion_recall": 0.11,
+   "workload_cut": 0.77
+  }
+ ],
+ "mean": {
+  "auc": 0.768,
+  "wss_at_95": 0.441,
+  "recall_at_10pct": 0.344,
+  "recall_at_20pct": 0.529,
+  "recall_at_50pct": 0.866,
+  "suggestion_recall": 0.865,
+  "workload_cut": 0.258
+ }
+}

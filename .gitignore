@@ -13,3 +13,5 @@ slr_export/
 out/
 examples/papers/*.pdf
 examples/papers/**/*.pdf
+.bench_cache/
+live_topic*

@@ -30,7 +30,7 @@ conda activate slr
 git clone https://github.com/alimuddinmllg/SLR_assistant.git
 cd SLR_assistant
 pip install -e ".[dev]"
-pytest                      # 132 tests, about 35 s
+pytest                      # 140 tests, about 40 s
 python examples\demo.py demo_out
 start demo_out\export\report.html
 ```
@@ -57,7 +57,7 @@ Opens `http://127.0.0.1:8765/` for the reviews in the current folder (or `--work
 * **Start a review from your PDFs**: upload PDFs; title, DOI and year are read and checked, evidence is extracted, papers are appraised, ranked and pre-screened.
 * **Screen papers**: ranked by relevance to any research question, with the machine suggestion and its reasons, abstract, venue and authors. Include, exclude or mark unclear with a click or the keyboard (`j`/`k` move, `i`/`e`/`u` decide, `r` reason). Several reviewers can screen under their own names; disagreements show as conflicts. Filter by not screened, included, excluded, unclear or conflicts; switch to full-text screening (exclusions need a reason there).
 * **Edit the protocol** (saved as a new version; a frozen protocol logs a deviation).
-* **Build and read the report**, and download the matrix CSV, BibTeX, PRISMA flow and search log.
+* **Build and read the report**, and download the matrix CSV, BibTeX, PRISMA flow and search log, plus the journal supplements (PRISMA 2020 checklist, characteristics table for Word or LaTeX, risk-of-bias figure, search appendix, data availability statement).
 
 The browser and the `slr` command work on the same `.slr.sqlite` files. The server listens on 127.0.0.1 only and refuses requests from other hosts or web pages.
 
@@ -134,6 +134,35 @@ slr gap investigate 1 ; slr gap map
 slr claim add "..." --evidence 41,57 ; slr claim approve 1 --reviewer alim
 slr gate gold gold_papers.txt ; slr gate check
 slr export all out ; slr export bundle out\open_data.zip --doi 10.5281/zenodo.XXXX
+slr export journal out\journal          # supplements for the manuscript (below)
+```
+
+## Journal-ready exports
+
+`slr export journal out\journal` (also written by **Build report** in the web interface) produces the files a journal asks for with a systematic review:
+
+| File | Use |
+|---|---|
+| `prisma_2020_checklist.md` | All 42 PRISMA 2020 items. Items the tool can document point to the file and give the count it found (sources searched, studies included, deviations); items only the authors can write (rationale, effect measures, certainty, funding) are marked **author** |
+| `characteristics.docx` / `.tex` / `.md` / `.csv` | Table 1, characteristics of included studies: study, venue, type, datasets, metrics, appraisal summary. The Word file is landscape A4 with a repeating header row; the LaTeX file is a `booktabs` `longtable` ready for `\input{}` |
+| `appraisal_traffic_light.svg` | Risk-of-bias figure, studies by the 12 appraisal aspects. Colour plus a symbol (+ ~ − ?), so it prints in greyscale and reads for colour-blind readers; machine ratings not yet confirmed by a reviewer are hollow |
+| `search_appendix.md` | Supplementary file S1: concept blocks, limits, then for each database every exact string as sent, date, parameters and hits, and the protocol amendments |
+| `data_availability.txt` | Data availability statement; it cites the DOI of the open-data bundle once you pass `--doi` to `slr export bundle` |
+
+The PRISMA flow diagram (`prisma_flow.svg`), the BibTeX file and the AI-use statement come from `slr export all`.
+
+## Accuracy benchmarks
+
+`slr bench metadata` and `slr bench screening` measure the tool on public data; results and method are in [benchmarks/RESULTS.md](benchmarks/RESULTS.md).
+
+* **PDF metadata** on 60 open-access PDFs (arXiv, ACL Anthology, PLOS ONE), page only: title 100 %, first author 88 %, year 93 %, venue 98 %, DOI 67 % (ACL PDFs print none; the online check finds them by title).
+* **Ranking and screening suggestions** on 8 SYNERGY+ reviews, with the protocol drafted by the local model from the review title only (no hand-written terms, no expansion): mean AUC 0.82 and WSS@95 0.51 on 7 reviews; the suggestions kept 97 % of included papers out of "exclude" while setting aside 19 % of records. One review whose title does not name its topic fails, as expected.
+
+```powershell
+pip install -e ".[bench]"            # synergy-dataset, only for the screening benchmark
+slr bench metadata -o benchmarks\metadata.json
+slr bench screening -o benchmarks\screening_rules.json
+slr bench screening --llm -o benchmarks\screening_llm.json
 ```
 
 ## Layout
@@ -161,12 +190,15 @@ src/slr_assistant/
   gaps.py        gap cards, counter-evidence, feasibility, opportunity map
   claims.py      synthesis claims and traceability
   gate.py        submission-ready gate
-  export/        PRISMA, HTML report, matrix, BibTeX, bundle
+  export/        PRISMA, HTML report, matrix, BibTeX, bundle; journal.py: checklist, Table 1, figure, appendix
+  bench/         accuracy benchmarks: PDF metadata (arXiv, ACL, PLOS) and screening (SYNERGY+)
   cli.py         `slr` command
 ```
 
-## Known limits (v0.4)
+## Known limits (v1.0)
 
+* Accuracy figures come from `benchmarks/RESULTS.md`, which also lists the remaining failure cases (authors set in parallel columns, PDFs without a printed year, review titles that do not name the topic).
+* Journal exports document what the tool did; the PRISMA items marked **author** (rationale, effect measures, certainty of evidence, funding) still need writing.
 * The web interface covers starting a review, screening, protocol edits and the report. Evidence confirmation, appraisal ratings, gap cards and claims are still done with the `slr` command. Background jobs live in the server process: restarting `slr web` forgets the job log (the review database keeps everything).
 * Tested live on 2026-12-09 with `qwen3.5:9b` on Ollama: `slr topic "fake review detection"` drafted the protocol in about 15 s and found 449 records (390 papers after duplicates). The model's term proposals can drift (for example "astroturfing" also brings in Twitter-bot papers) and vocabulary mining can accept fragments; review `slr terms list` before a formal search.
 * Page-1 metadata was checked on seven real PDFs (ACL-style proceedings, a Word-made journal article, a repository thesis cover, an Indonesian journal): all titles, DOIs, years and venues correct. Unusual layouts (title set smaller than the journal banner, scanned first pages) can still need `--title` / `--doi` / `--year` on `slr add-pdf`.

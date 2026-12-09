@@ -3,13 +3,14 @@
 from __future__ import annotations
 
 import os
+import re
 import time
 from typing import Any
 from urllib.parse import urlparse
 
 import httpx
 
-USER_AGENT = "slr-assistant/0.4 (systematic review tool)"
+USER_AGENT = "slr-assistant/1.0 (systematic review tool)"
 
 
 def ssl_verify() -> Any:
@@ -82,6 +83,10 @@ class PoliteClient:
             else:
                 if r.status_code == 200:
                     return r
+                if r.status_code == 429 and re.search(r"insufficient budget|daily (budget|limit)", r.text[:500], re.I):
+                    # a spent daily budget does not come back by waiting a few seconds
+                    raise HttpError(f"429 from {host}: daily request budget used up (resets at midnight UTC). "
+                                    "Set OPENALEX_API_KEY (free at openalex.org) for a larger budget.")
                 if r.status_code in (429, 500, 502, 503, 504):
                     retry_after = r.headers.get("Retry-After")
                     delay = float(retry_after) if retry_after and retry_after.isdigit() else 2 ** attempt

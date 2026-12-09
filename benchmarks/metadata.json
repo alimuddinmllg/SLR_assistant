@@ -1,0 +1,2229 @@
+{
+ "n_papers": 60,
+ "offline": {
+  "acl": {
+   "papers": 20,
+   "fields": {
+    "title": {
+     "correct": 20,
+     "n": 20,
+     "accuracy": 1.0
+    },
+    "first_author": {
+     "correct": 17,
+     "n": 20,
+     "accuracy": 0.85
+    },
+    "year": {
+     "correct": 19,
+     "n": 20,
+     "accuracy": 0.95
+    },
+    "doi": {
+     "correct": 0,
+     "n": 10,
+     "accuracy": 0.0
+    },
+    "venue": {
+     "correct": 19,
+     "n": 20,
+     "accuracy": 0.95
+    }
+   }
+  },
+  "arxiv": {
+   "papers": 20,
+   "fields": {
+    "title": {
+     "correct": 20,
+     "n": 20,
+     "accuracy": 1.0
+    },
+    "first_author": {
+     "correct": 16,
+     "n": 20,
+     "accuracy": 0.8
+    },
+    "year": {
+     "correct": 17,
+     "n": 20,
+     "accuracy": 0.85
+    },
+    "doi": {
+     "correct": 0,
+     "n": 0,
+     "accuracy": null
+    },
+    "venue": {
+     "correct": 0,
+     "n": 0,
+     "accuracy": null
+    }
+   }
+  },
+  "plos": {
+   "papers": 20,
+   "fields": {
+    "title": {
+     "correct": 20,
+     "n": 20,
+     "accuracy": 1.0
+    },
+    "first_author": {
+     "correct": 20,
+     "n": 20,
+     "accuracy": 1.0
+    },
+    "year": {
+     "correct": 20,
+     "n": 20,
+     "accuracy": 1.0
+    },
+    "doi": {
+     "correct": 20,
+     "n": 20,
+     "accuracy": 1.0
+    },
+    "venue": {
+     "correct": 20,
+     "n": 20,
+     "accuracy": 1.0
+    }
+   }
+  },
+  "all": {
+   "papers": 60,
+   "fields": {
+    "title": {
+     "correct": 60,
+     "n": 60,
+     "accuracy": 1.0
+    },
+    "first_author": {
+     "correct": 53,
+     "n": 60,
+     "accuracy": 0.883
+    },
+    "year": {
+     "correct": 56,
+     "n": 60,
+     "accuracy": 0.933
+    },
+    "doi": {
+     "correct": 20,
+     "n": 30,
+     "accuracy": 0.667
+    },
+    "venue": {
+     "correct": 39,
+     "n": 40,
+     "accuracy": 0.975
+    }
+   }
+  }
+ },
+ "rows": [
+  {
+   "set": "arxiv",
+   "key": "2401.00642v1",
+   "seconds": 0.077,
+   "offline": {
+    "title": true,
+    "first_author": true,
+    "year": true,
+    "doi": null,
+    "venue": null
+   },
+   "got_offline": {
+    "title": "Predicting Anti-microbial Resistance using Large Language Models",
+    "year": 2024,
+    "doi": null,
+    "venue": "arXiv",
+    "first_author": "Hyunwoo Yoo"
+   },
+   "lookup": {
+    "title": true,
+    "first_author": true,
+    "year": true,
+    "doi": null,
+    "venue": null
+   },
+   "reference": {
+    "title": "Predicting Anti-microbial Resistance using Large Language Models",
+    "year": 2024,
+    "doi": null,
+    "venue": null,
+    "first_author": "Hyunwoo Yoo"
+   }
+  },
+  {
+   "set": "arxiv",
+   "key": "2401.00676v1",
+   "seconds": 0.037,
+   "offline": {
+    "title": true,
+    "first_author": true,
+    "year": true,
+    "doi": null,
+    "venue": null
+   },
+   "got_offline": {
+    "title": "Digger: Detecting Copyright Content Mis-usage in Large Language Model Training",
+    "year": 2024,
+    "doi": null,
+    "venue": "arXiv",
+    "first_author": "Haodong Li"
+   },
+   "lookup": {
+    "title": true,
+    "first_author": true,
+    "year": true,
+    "doi": null,
+    "venue": null
+   },
+   "reference": {
+    "title": "Digger: Detecting Copyright Content Mis-usage in Large Language Model Training",
+    "year": 2024,
+    "doi": null,
+    "venue": null,
+    "first_author": "Haodong Li"
+   }
+  },
+  {
+   "set": "arxiv",
+   "key": "2401.02981v2",
+   "seconds": 0.021,
+   "offline": {
+    "title": true,
+    "first_author": true,
+    "year": false,
+    "doi": null,
+    "venue": null
+   },
+   "got_offline": {
+    "title": "Fine-tuning and Utilization Methods of Domain-specific LLMs",
+    "year": null,
+    "doi": null,
+    "venue": null,
+    "first_author": "Cheonsu Jeong"
+   },
+   "lookup": {
+    "title": true,
+    "first_author": true,
+    "year": false,
+    "doi": null,
+    "venue": null
+   },
+   "reference": {
+    "title": "Fine-tuning and Utilization Methods of Domain-specific LLMs",
+    "year": 2024,
+    "doi": null,
+    "venue": null,
+    "first_author": "Cheonsu Jeong"
+   }
+  },
+  {
+   "set": "arxiv",
+   "key": "2401.00689v1",
+   "seconds": 0.037,
+   "offline": {
+    "title": true,
+    "first_author": false,
+    "year": true,
+    "doi": null,
+    "venue": null
+   },
+   "got_offline": {
+    "title": "Large language model for Bible sentiment analysis: Sermon on the Mount",
+    "year": 2024,
+    "doi": null,
+    "venue": "arXiv",
+    "first_author": "Mahek Voraa"
+   },
+   "lookup": {
+    "title": true,
+    "first_author": false,
+    "year": true,
+    "doi": null,
+    "venue": null
+   },
+   "reference": {
+    "title": "Large language model for Bible sentiment analysis: Sermon on the Mount",
+    "year": 2024,
+    "doi": null,
+    "venue": null,
+    "first_author": "Mahek Vora"
+   }
+  },
+  {
+   "set": "arxiv",
+   "key": "2401.00690v1",
+   "seconds": 0.05,
+   "offline": {
+    "title": true,
+    "first_author": true,
+    "year": true,
+    "doi": null,
+    "venue": null
+   },
+   "got_offline": {
+    "title": "Benchmarking Large Language Models on Controllable Generation under Diversified Instructions",
+    "year": 2024,
+    "doi": null,
+    "venue": "arXiv",
+    "first_author": "Yihan Chen"
+   },
+   "lookup": {
+    "title": true,
+    "first_author": true,
+    "year": true,
+    "doi": null,
+    "venue": null
+   },
+   "reference": {
+    "title": "Benchmarking Large Language Models on Controllable Generation under Diversified Instructions",
+    "year": 2024,
+    "doi": null,
+    "venue": null,
+    "first_author": "Yihan Chen"
+   }
+  },
+  {
+   "set": "arxiv",
+   "key": "2401.00698v1",
+   "seconds": 0.035,
+   "offline": {
+    "title": true,
+    "first_author": true,
+    "year": false,
+    "doi": null,
+    "venue": null
+   },
+   "got_offline": {
+    "title": "Large Language Models aren’t all that you need",
+    "year": null,
+    "doi": null,
+    "venue": null,
+    "first_author": "Kiran Voderhobli Holla"
+   },
+   "lookup": {
+    "title": true,
+    "first_author": true,
+    "year": true,
+    "doi": null,
+    "venue": null
+   },
+   "reference": {
+    "title": "Large Language Models aren't all that you need",
+    "year": 2024,
+    "doi": null,
+    "venue": null,
+    "first_author": "Kiran Voderhobli Holla"
+   }
+  },
+  {
+   "set": "arxiv",
+   "key": "2401.00741v3",
+   "seconds": 0.054,
+   "offline": {
+    "title": true,
+    "first_author": true,
+    "year": true,
+    "doi": null,
+    "venue": null
+   },
+   "got_offline": {
+    "title": "ToolEyes: Fine-Grained Evaluation for Tool Learning Capabilities of Large Language Models in Real-world Scenarios",
+    "year": 2024,
+    "doi": null,
+    "venue": "arXiv",
+    "first_author": "Junjie Ye"
+   },
+   "lookup": {
+    "title": true,
+    "first_author": true,
+    "year": true,
+    "doi": null,
+    "venue": null
+   },
+   "reference": {
+    "title": "ToolEyes: Fine-Grained Evaluation for Tool Learning Capabilities of Large Language Models in Real-world Scenarios",
+    "year": 2024,
+    "doi": null,
+    "venue": null,
+    "first_author": "Junjie Ye"
+   }
+  },
+  {
+   "set": "arxiv",
+   "key": "2401.00751v1",
+   "seconds": 0.065,
+   "offline": {
+    "title": true,
+    "first_author": false,
+    "year": false,
+    "doi": null,
+    "venue": null
+   },
+   "got_offline": {
+    "title": "Machine Translation Testing via Syntactic Tree Pruning",
+    "year": 2023,
+    "doi": "10.1145/nnnnnnn.nnnnnnn",
+    "venue": "arXiv",
+    "first_author": null
+   },
+   "lookup": {
+    "title": true,
+    "first_author": false,
+    "year": false,
+    "doi": null,
+    "venue": null
+   },
+   "reference": {
+    "title": "Machine Translation Testing via Syntactic Tree Pruning",
+    "year": 2024,
+    "doi": null,
+    "venue": null,
+    "first_author": "Quanjun Zhang"
+   }
+  },
+  {
+   "set": "arxiv",
+   "key": "2401.00757v3",
+   "seconds": 0.038,
+   "offline": {
+    "title": true,
+    "first_author": true,
+    "year": true,
+    "doi": null,
+    "venue": null
+   },
+   "got_offline": {
+    "title": "LogicAsker: Evaluating and Improving the Logical Reasoning Ability of Large Language Models",
+    "year": 2024,
+    "doi": null,
+    "venue": "arXiv",
+    "first_author": "Yuxuan Wan"
+   },
+   "lookup": {
+    "title": true,
+    "first_author": true,
+    "year": true,
+    "doi": null,
+    "venue": null
+   },
+   "reference": {
+    "title": "LogicAsker: Evaluating and Improving the Logical Reasoning Ability of Large Language Models",
+    "year": 2024,
+    "doi": null,
+    "venue": null,
+    "first_author": "Yuxuan Wan"
+   }
+  },
+  {
+   "set": "arxiv",
+   "key": "2401.00761v2",
+   "seconds": 0.046,
+   "offline": {
+    "title": true,
+    "first_author": true,
+    "year": true,
+    "doi": null,
+    "venue": null
+   },
+   "got_offline": {
+    "title": "Identifying the Achilles’ Heel: An Iterative Method for Dynamically Uncovering Factual Errors in Large Language Models",
+    "year": 2024,
+    "doi": null,
+    "venue": "arXiv",
+    "first_author": "Wenxuan Wang"
+   },
+   "lookup": {
+    "title": true,
+    "first_author": true,
+    "year": true,
+    "doi": null,
+    "venue": null
+   },
+   "reference": {
+    "title": "Identifying the Achilles' Heel: An Iterative Method for Dynamically Uncovering Factual Errors in Large Language Models",
+    "year": 2024,
+    "doi": null,
+    "venue": null,
+    "first_author": "Wenxuan Wang"
+   }
+  },
+  {
+   "set": "arxiv",
+   "key": "2401.00763v3",
+   "seconds": 0.053,
+   "offline": {
+    "title": true,
+    "first_author": false,
+    "year": true,
+    "doi": null,
+    "venue": null
+   },
+   "got_offline": {
+    "title": "New Job, New Gender? Measuring the Social Bias in Image Generation Models",
+    "year": 2024,
+    "doi": "10.1145/3664647.3681433",
+    "venue": "Proceedings of the 32nd ACM",
+    "first_author": "Jen-tse Huang"
+   },
+   "lookup": {
+    "title": true,
+    "first_author": false,
+    "year": true,
+    "doi": null,
+    "venue": null
+   },
+   "reference": {
+    "title": "New Job, New Gender? Measuring the Social Bias in Image Generation Models",
+    "year": 2024,
+    "doi": null,
+    "venue": null,
+    "first_author": "Wenxuan Wang"
+   }
+  },
+  {
+   "set": "arxiv",
+   "key": "2401.00779v1",
+   "seconds": 0.042,
+   "offline": {
+    "title": true,
+    "first_author": true,
+    "year": true,
+    "doi": null,
+    "venue": null
+   },
+   "got_offline": {
+    "title": "Temporal Validity Change Prediction",
+    "year": 2024,
+    "doi": null,
+    "venue": "arXiv",
+    "first_author": "Georg Wenzel"
+   },
+   "lookup": {
+    "title": true,
+    "first_author": true,
+    "year": true,
+    "doi": null,
+    "venue": null
+   },
+   "reference": {
+    "title": "Temporal Validity Change Prediction",
+    "year": 2024,
+    "doi": null,
+    "venue": null,
+    "first_author": "Georg Wenzel"
+   }
+  },
+  {
+   "set": "arxiv",
+   "key": "2401.02982v4",
+   "seconds": 0.06,
+   "offline": {
+    "title": true,
+    "first_author": false,
+    "year": true,
+    "doi": null,
+    "venue": null
+   },
+   "got_offline": {
+    "title": "FinDABench: Benchmarking Financial Data Analysis Ability of Large Language Models",
+    "year": 2024,
+    "doi": null,
+    "venue": "arXiv",
+    "first_author": null
+   },
+   "lookup": {
+    "title": true,
+    "first_author": true,
+    "year": true,
+    "doi": null,
+    "venue": null
+   },
+   "reference": {
+    "title": "FinDABench: Benchmarking Financial Data Analysis Ability of Large Language Models",
+    "year": 2024,
+    "doi": null,
+    "venue": null,
+    "first_author": "Shu Liu"
+   }
+  },
+  {
+   "set": "arxiv",
+   "key": "2401.00788v2",
+   "seconds": 0.15,
+   "offline": {
+    "title": true,
+    "first_author": true,
+    "year": true,
+    "doi": null,
+    "venue": null
+   },
+   "got_offline": {
+    "title": "ASTRAIOS: Parameter-Efficient Instruction Tuning Code Large Language Models",
+    "year": 2024,
+    "doi": null,
+    "venue": "arXiv",
+    "first_author": "Terry Yue Zhuo"
+   },
+   "lookup": {
+    "title": true,
+    "first_author": true,
+    "year": true,
+    "doi": null,
+    "venue": null
+   },
+   "reference": {
+    "title": "Astraios: Parameter-Efficient Instruction Tuning Code Large Language Models",
+    "year": 2024,
+    "doi": null,
+    "venue": null,
+    "first_author": "Terry Yue Zhuo"
+   }
+  },
+  {
+   "set": "arxiv",
+   "key": "2401.00793v5",
+   "seconds": 0.058,
+   "offline": {
+    "title": true,
+    "first_author": true,
+    "year": true,
+    "doi": null,
+    "venue": null
+   },
+   "got_offline": {
+    "title": "SecFormer: Fast and Accurate Privacy-Preserving Inference for Transformer Models via SMPC",
+    "year": 2024,
+    "doi": null,
+    "venue": "arXiv",
+    "first_author": "Jinglong Luo"
+   },
+   "lookup": {
+    "title": true,
+    "first_author": true,
+    "year": true,
+    "doi": null,
+    "venue": null
+   },
+   "reference": {
+    "title": "SecFormer: Fast and Accurate Privacy-Preserving Inference for Transformer Models via SMPC",
+    "year": 2024,
+    "doi": null,
+    "venue": null,
+    "first_author": "Jinglong Luo"
+   }
+  },
+  {
+   "set": "arxiv",
+   "key": "2401.00811v1",
+   "seconds": 0.034,
+   "offline": {
+    "title": true,
+    "first_author": true,
+    "year": true,
+    "doi": null,
+    "venue": null
+   },
+   "got_offline": {
+    "title": "PerSHOP - A Persian dataset for shopping dialogue systems modeling",
+    "year": 2024,
+    "doi": null,
+    "venue": "arXiv",
+    "first_author": "Keyvan Mahmoudi"
+   },
+   "lookup": {
+    "title": true,
+    "first_author": true,
+    "year": true,
+    "doi": null,
+    "venue": null
+   },
+   "reference": {
+    "title": "PerSHOP -- A Persian dataset for shopping dialogue systems modeling",
+    "year": 2024,
+    "doi": null,
+    "venue": null,
+    "first_author": "Keyvan Mahmoudi"
+   }
+  },
+  {
+   "set": "arxiv",
+   "key": "2401.00812v2",
+   "seconds": 0.999,
+   "offline": {
+    "title": true,
+    "first_author": true,
+    "year": true,
+    "doi": null,
+    "venue": null
+   },
+   "got_offline": {
+    "title": "If LLM Is the Wizard, Then Code Is the Wand: A Survey on How Code Empowers Large Language Models to Serve as Intelligent Agents",
+    "year": 2024,
+    "doi": null,
+    "venue": "arXiv",
+    "first_author": "Ke Yang"
+   },
+   "lookup": {
+    "title": true,
+    "first_author": true,
+    "year": true,
+    "doi": null,
+    "venue": null
+   },
+   "reference": {
+    "title": "If LLM Is the Wizard, Then Code Is the Wand: A Survey on How Code Empowers Large Language Models to Serve as Intelligent Agents",
+    "year": 2024,
+    "doi": null,
+    "venue": null,
+    "first_author": "Ke Yang"
+   }
+  },
+  {
+   "set": "arxiv",
+   "key": "2401.00820v2",
+   "seconds": 0.028,
+   "offline": {
+    "title": true,
+    "first_author": true,
+    "year": true,
+    "doi": null,
+    "venue": null
+   },
+   "got_offline": {
+    "title": "A Computational Framework for Behavioral Assessment of LLM Therapists",
+    "year": 2024,
+    "doi": null,
+    "venue": "arXiv",
+    "first_author": "Yu Ying Chiu"
+   },
+   "lookup": {
+    "title": true,
+    "first_author": true,
+    "year": true,
+    "doi": null,
+    "venue": null
+   },
+   "reference": {
+    "title": "A Computational Framework for Behavioral Assessment of LLM Therapists",
+    "year": 2024,
+    "doi": null,
+    "venue": null,
+    "first_author": "Yu Ying Chiu"
+   }
+  },
+  {
+   "set": "arxiv",
+   "key": "2401.02984v3",
+   "seconds": 0.024,
+   "offline": {
+    "title": true,
+    "first_author": true,
+    "year": true,
+    "doi": null,
+    "venue": null
+   },
+   "got_offline": {
+    "title": "Large Language Models in Mental Health Care: A Scoping Review",
+    "year": 2024,
+    "doi": null,
+    "venue": "arXiv",
+    "first_author": "Yining Hua"
+   },
+   "lookup": {
+    "title": true,
+    "first_author": true,
+    "year": false,
+    "doi": null,
+    "venue": null
+   },
+   "reference": {
+    "title": "Large Language Models in Mental Health Care: a Scoping Review",
+    "year": 2024,
+    "doi": null,
+    "venue": null,
+    "first_author": "Yining Hua"
+   }
+  },
+  {
+   "set": "arxiv",
+   "key": "2401.00824v1",
+   "seconds": 0.036,
+   "offline": {
+    "title": true,
+    "first_author": true,
+    "year": true,
+    "doi": null,
+    "venue": null
+   },
+   "got_offline": {
+    "title": "Graph-Convolutional Autoencoder Ensembles for the Humanities, Illustrated with a Study of the American Slave Trade",
+    "year": 2024,
+    "doi": null,
+    "venue": "arXiv",
+    "first_author": "Tom Lippincott"
+   },
+   "lookup": {
+    "title": true,
+    "first_author": true,
+    "year": true,
+    "doi": null,
+    "venue": null
+   },
+   "reference": {
+    "title": "Graph-Convolutional Autoencoder Ensembles for the Humanities, Illustrated with a Study of the American Slave Trade",
+    "year": 2024,
+    "doi": null,
+    "venue": null,
+    "first_author": "Tom Lippincott"
+   }
+  },
+  {
+   "set": "acl",
+   "key": "2023.ranlp-1.3",
+   "seconds": 0.033,
+   "offline": {
+    "title": true,
+    "first_author": true,
+    "year": true,
+    "doi": null,
+    "venue": true
+   },
+   "got_offline": {
+    "title": "Cross-lingual Classification of Crisis-related Tweets Using Machine Translation",
+    "year": 2023,
+    "doi": "10.26615/978-954-452-092-2_003",
+    "venue": "Proceedings of Recent Advances in Natural Language Processing",
+    "first_author": "Shareefa Al Amer"
+   },
+   "lookup": {
+    "title": true,
+    "first_author": true,
+    "year": true,
+    "doi": null,
+    "venue": true
+   },
+   "reference": {
+    "title": "Cross-lingual Classification of Crisis-related Tweets Using Machine Translation",
+    "year": 2023,
+    "doi": null,
+    "venue": "Proceedings of the 14th International Conference on Recent Advances in Natural Language Processing",
+    "first_author": "Shareefa Al Amer"
+   }
+  },
+  {
+   "set": "acl",
+   "key": "2023.ranlp-1.6",
+   "seconds": 0.033,
+   "offline": {
+    "title": true,
+    "first_author": true,
+    "year": true,
+    "doi": null,
+    "venue": true
+   },
+   "got_offline": {
+    "title": "Exploring Amharic Hate Speech Data Collection and Classification Approaches",
+    "year": 2023,
+    "doi": "10.26615/978-954-452-092-2_006",
+    "venue": "Proceedings of Recent Advances in Natural Language Processing",
+    "first_author": "Abinew Ali Ayele"
+   },
+   "lookup": {
+    "title": true,
+    "first_author": true,
+    "year": true,
+    "doi": null,
+    "venue": true
+   },
+   "reference": {
+    "title": "Exploring Amharic Hate Speech Data Collection and Classification Approaches",
+    "year": 2023,
+    "doi": null,
+    "venue": "Proceedings of the 14th International Conference on Recent Advances in Natural Language Processing",
+    "first_author": "Abinew Ali Ayele"
+   }
+  },
+  {
+   "set": "acl",
+   "key": "2023.ranlp-1.9",
+   "seconds": 0.033,
+   "offline": {
+    "title": true,
+    "first_author": true,
+    "year": true,
+    "doi": null,
+    "venue": true
+   },
+   "got_offline": {
+    "title": "Are you not moved? Incorporating Sensorimotor Knowledge to Improve Metaphor Detection",
+    "year": 2023,
+    "doi": "10.26615/978-954-452-092-2_009",
+    "venue": "Proceedings of Recent Advances in Natural Language Processing",
+    "first_author": "Ghadi Alnafesah"
+   },
+   "lookup": {
+    "title": true,
+    "first_author": true,
+    "year": true,
+    "doi": null,
+    "venue": true
+   },
+   "reference": {
+    "title": "Are You Not moved? Incorporating Sensorimotor Knowledge to Improve Metaphor Detection",
+    "year": 2023,
+    "doi": null,
+    "venue": "Proceedings of the 14th International Conference on Recent Advances in Natural Language Processing",
+    "first_author": "Ghadi Alnafesah"
+   }
+  },
+  {
+   "set": "acl",
+   "key": "2023.ranlp-1.12",
+   "seconds": 0.034,
+   "offline": {
+    "title": true,
+    "first_author": true,
+    "year": true,
+    "doi": null,
+    "venue": true
+   },
+   "got_offline": {
+    "title": "A Review in Knowledge Extraction from Knowledge Bases",
+    "year": 2023,
+    "doi": "10.26615/978-954-452-092-2_012",
+    "venue": "Proceedings of Recent Advances in Natural Language Processing",
+    "first_author": "Fabio Y´a˜nez-Romero"
+   },
+   "lookup": {
+    "title": true,
+    "first_author": true,
+    "year": true,
+    "doi": null,
+    "venue": true
+   },
+   "reference": {
+    "title": "A Review in Knowledge Extraction from Knowledge Bases",
+    "year": 2023,
+    "doi": null,
+    "venue": "Proceedings of the 14th International Conference on Recent Advances in Natural Language Processing",
+    "first_author": "Fabio Y\\'a\\~nez-Romero"
+   }
+  },
+  {
+   "set": "acl",
+   "key": "2023.ranlp-1.15",
+   "seconds": 0.035,
+   "offline": {
+    "title": true,
+    "first_author": true,
+    "year": true,
+    "doi": null,
+    "venue": true
+   },
+   "got_offline": {
+    "title": "Was That a Question? Automatic Classification of Discourse Meaning in Spanish",
+    "year": 2023,
+    "doi": "10.26615/978-954-452-092-2_015",
+    "venue": "Proceedings of Recent Advances in Natural Language Processing",
+    "first_author": "Santiago Arr´oniz"
+   },
+   "lookup": {
+    "title": true,
+    "first_author": true,
+    "year": true,
+    "doi": null,
+    "venue": true
+   },
+   "reference": {
+    "title": "Was That a Question? Automatic Classification of Discourse Meaning in Spanish",
+    "year": 2023,
+    "doi": null,
+    "venue": "Proceedings of the 14th International Conference on Recent Advances in Natural Language Processing",
+    "first_author": "Santiago Arr\\'oniz"
+   }
+  },
+  {
+   "set": "acl",
+   "key": "2023.ranlp-1.18",
+   "seconds": 0.036,
+   "offline": {
+    "title": true,
+    "first_author": true,
+    "year": true,
+    "doi": null,
+    "venue": true
+   },
+   "got_offline": {
+    "title": "Beyond Information: Is ChatGPT Empathetic Enough?",
+    "year": 2023,
+    "doi": "10.26615/978-954-452-092-2_018",
+    "venue": "Proceedings of Recent Advances in Natural Language Processing",
+    "first_author": "Ahmed Belkhir"
+   },
+   "lookup": {
+    "title": true,
+    "first_author": true,
+    "year": true,
+    "doi": null,
+    "venue": true
+   },
+   "reference": {
+    "title": "Beyond Information: Is ChatGPT Empathetic Enough?",
+    "year": 2023,
+    "doi": null,
+    "venue": "Proceedings of the 14th International Conference on Recent Advances in Natural Language Processing",
+    "first_author": "Ahmed Belkhir"
+   }
+  },
+  {
+   "set": "acl",
+   "key": "2023.ranlp-1.21",
+   "seconds": 0.033,
+   "offline": {
+    "title": true,
+    "first_author": true,
+    "year": true,
+    "doi": null,
+    "venue": true
+   },
+   "got_offline": {
+    "title": "Generative Models For Indic Languages: Evaluating Content Generation Capabilities",
+    "year": 2023,
+    "doi": "10.26615/978-954-452-092-2_021",
+    "venue": "Proceedings of Recent Advances in Natural Language Processing",
+    "first_author": "Savita Bhat"
+   },
+   "lookup": {
+    "title": true,
+    "first_author": true,
+    "year": true,
+    "doi": null,
+    "venue": true
+   },
+   "reference": {
+    "title": "Generative Models For Indic Languages: Evaluating Content Generation Capabilities",
+    "year": 2023,
+    "doi": null,
+    "venue": "Proceedings of the 14th International Conference on Recent Advances in Natural Language Processing",
+    "first_author": "Savita Bhat"
+   }
+  },
+  {
+   "set": "acl",
+   "key": "2023.ranlp-1.24",
+   "seconds": 0.032,
+   "offline": {
+    "title": true,
+    "first_author": true,
+    "year": true,
+    "doi": null,
+    "venue": true
+   },
+   "got_offline": {
+    "title": "BERTabaporu: Assessing a Genre-specific Language Model for Portuguese NLP",
+    "year": 2023,
+    "doi": "10.26615/978-954-452-092-2_024",
+    "venue": "Proceedings of Recent Advances in Natural Language Processing",
+    "first_author": "Pablo da Costa"
+   },
+   "lookup": {
+    "title": true,
+    "first_author": true,
+    "year": true,
+    "doi": null,
+    "venue": true
+   },
+   "reference": {
+    "title": "BERTabaporu: Assessing a Genre-Specific Language Model for Portuguese NLP",
+    "year": 2023,
+    "doi": null,
+    "venue": "Proceedings of the 14th International Conference on Recent Advances in Natural Language Processing",
+    "first_author": "Pablo Botton Costa"
+   }
+  },
+  {
+   "set": "acl",
+   "key": "2023.ranlp-1.27",
+   "seconds": 0.033,
+   "offline": {
+    "title": true,
+    "first_author": true,
+    "year": true,
+    "doi": null,
+    "venue": true
+   },
+   "got_offline": {
+    "title": "Stance Prediction from Multimodal Social Media Data",
+    "year": 2023,
+    "doi": "10.26615/978-954-452-092-2_027",
+    "venue": "Proceedings of Recent Advances in Natural Language Processing",
+    "first_author": "La´ıs C. L. Cavalheiro"
+   },
+   "lookup": {
+    "title": true,
+    "first_author": true,
+    "year": true,
+    "doi": null,
+    "venue": true
+   },
+   "reference": {
+    "title": "Stance Prediction from Multimodal Social Media Data",
+    "year": 2023,
+    "doi": null,
+    "venue": "Proceedings of the 14th International Conference on Recent Advances in Natural Language Processing",
+    "first_author": "Lais Carraro Leme Cavalheiro"
+   }
+  },
+  {
+   "set": "acl",
+   "key": "2023.ranlp-1.30",
+   "seconds": 0.035,
+   "offline": {
+    "title": true,
+    "first_author": true,
+    "year": true,
+    "doi": null,
+    "venue": true
+   },
+   "got_offline": {
+    "title": "SSSD: Leveraging Pre-Trained Models and Semantic Search for Semi-Supervised Stance Detection",
+    "year": 2023,
+    "doi": "10.26615/978-954-452-092-2_030",
+    "venue": "Proceedings of Recent Advances in Natural Language Processing",
+    "first_author": "Andr´e Mediote de Sousa"
+   },
+   "lookup": {
+    "title": true,
+    "first_author": true,
+    "year": true,
+    "doi": null,
+    "venue": true
+   },
+   "reference": {
+    "title": "SSSD: Leveraging Pre-trained Models and Semantic Search for Semi-supervised Stance Detection",
+    "year": 2023,
+    "doi": null,
+    "venue": "Proceedings of the 14th International Conference on Recent Advances in Natural Language Processing",
+    "first_author": "Andr\\'e de Sousa"
+   }
+  },
+  {
+   "set": "acl",
+   "key": "2022.acl-long.3",
+   "seconds": 0.038,
+   "offline": {
+    "title": true,
+    "first_author": false,
+    "year": true,
+    "doi": false,
+    "venue": true
+   },
+   "got_offline": {
+    "title": "Rare Tokens Degenerate All Tokens: Improving Neural Text Generation via Adaptive Gradient Gating for Rare Token Embeddings",
+    "year": 2022,
+    "doi": null,
+    "venue": "Proceedings of the 60th Annual Meeting of the Association for Computational Linguistics",
+    "first_author": null
+   },
+   "lookup": {
+    "title": true,
+    "first_author": true,
+    "year": true,
+    "doi": true,
+    "venue": true
+   },
+   "reference": {
+    "title": "Rare Tokens Degenerate All Tokens: Improving Neural Text Generation via Adaptive Gradient Gating for Rare Token Embeddings",
+    "year": 2022,
+    "doi": "10.18653/v1/2022.acl-long.3",
+    "venue": "Proceedings of the 60th Annual Meeting of the Association for Computational Linguistics (Volume 1: Long Papers)",
+    "first_author": "Sangwon Yu"
+   }
+  },
+  {
+   "set": "acl",
+   "key": "2022.acl-long.6",
+   "seconds": 0.038,
+   "offline": {
+    "title": true,
+    "first_author": true,
+    "year": true,
+    "doi": false,
+    "venue": true
+   },
+   "got_offline": {
+    "title": "Domain Adaptation in Multilingual and Multi-Domain Monolingual Settings for Complex Word Identiﬁcation",
+    "year": 2022,
+    "doi": null,
+    "venue": "Proceedings of the 60th Annual Meeting of the Association for Computational Linguistics",
+    "first_author": "George-Eduard Zaharia"
+   },
+   "lookup": {
+    "title": true,
+    "first_author": true,
+    "year": true,
+    "doi": false,
+    "venue": true
+   },
+   "reference": {
+    "title": "Domain Adaptation in Multilingual and Multi-Domain Monolingual Settings for Complex Word Identification",
+    "year": 2022,
+    "doi": "10.18653/v1/2022.acl-long.6",
+    "venue": "Proceedings of the 60th Annual Meeting of the Association for Computational Linguistics (Volume 1: Long Papers)",
+    "first_author": "George-Eduard Zaharia"
+   }
+  },
+  {
+   "set": "acl",
+   "key": "2022.acl-long.9",
+   "seconds": 0.054,
+   "offline": {
+    "title": true,
+    "first_author": true,
+    "year": true,
+    "doi": false,
+    "venue": true
+   },
+   "got_offline": {
+    "title": "UniTranSeR: A Uniﬁed Transformer Semantic Representation Framework for Multimodal Task-Oriented Dialog Systems",
+    "year": 2022,
+    "doi": null,
+    "venue": "Proceedings of the 60th Annual Meeting of the Association for Computational Linguistics",
+    "first_author": "Zhiyuan Ma"
+   },
+   "lookup": {
+    "title": true,
+    "first_author": true,
+    "year": true,
+    "doi": false,
+    "venue": true
+   },
+   "reference": {
+    "title": "UniTranSeR: A Unified Transformer Semantic Representation Framework for Multimodal Task-Oriented Dialog System",
+    "year": 2022,
+    "doi": "10.18653/v1/2022.acl-long.9",
+    "venue": "Proceedings of the 60th Annual Meeting of the Association for Computational Linguistics (Volume 1: Long Papers)",
+    "first_author": "Zhiyuan Ma"
+   }
+  },
+  {
+   "set": "acl",
+   "key": "2022.acl-long.12",
+   "seconds": 0.056,
+   "offline": {
+    "title": true,
+    "first_author": true,
+    "year": true,
+    "doi": false,
+    "venue": true
+   },
+   "got_offline": {
+    "title": "Towards Making the Most of Cross-Lingual Transfer for Zero-Shot Neural Machine Translation",
+    "year": 2022,
+    "doi": null,
+    "venue": "Proceedings of the 60th Annual Meeting of the Association for Computational Linguistics",
+    "first_author": "Guanhua Chen"
+   },
+   "lookup": {
+    "title": true,
+    "first_author": true,
+    "year": true,
+    "doi": false,
+    "venue": true
+   },
+   "reference": {
+    "title": "Towards Making the Most of Cross-Lingual Transfer for Zero-Shot Neural Machine Translation",
+    "year": 2022,
+    "doi": "10.18653/v1/2022.acl-long.12",
+    "venue": "Proceedings of the 60th Annual Meeting of the Association for Computational Linguistics (Volume 1: Long Papers)",
+    "first_author": "Guanhua Chen"
+   }
+  },
+  {
+   "set": "acl",
+   "key": "2022.acl-long.15",
+   "seconds": 0.055,
+   "offline": {
+    "title": true,
+    "first_author": false,
+    "year": true,
+    "doi": false,
+    "venue": true
+   },
+   "got_offline": {
+    "title": "Discriminative Marginalized Probabilistic Neural Method for Multi-Document Summarization of Medical Literature",
+    "year": 2022,
+    "doi": null,
+    "venue": "Proceedings of the 60th Annual Meeting of the Association for Computational Linguistics",
+    "first_author": "Luca Ragazzi"
+   },
+   "lookup": {
+    "title": true,
+    "first_author": false,
+    "year": true,
+    "doi": false,
+    "venue": true
+   },
+   "reference": {
+    "title": "Discriminative Marginalized Probabilistic Neural Method for Multi-Document Summarization of Medical Literature",
+    "year": 2022,
+    "doi": "10.18653/v1/2022.acl-long.15",
+    "venue": "Proceedings of the 60th Annual Meeting of the Association for Computational Linguistics (Volume 1: Long Papers)",
+    "first_author": "Gianluca Moro"
+   }
+  },
+  {
+   "set": "acl",
+   "key": "2022.acl-long.18",
+   "seconds": 0.046,
+   "offline": {
+    "title": true,
+    "first_author": true,
+    "year": true,
+    "doi": false,
+    "venue": true
+   },
+   "got_offline": {
+    "title": "Overlap-based Vocabulary Generation Improves Cross-lingual Transfer Among Related Languages",
+    "year": 2022,
+    "doi": null,
+    "venue": "Proceedings of the 60th Annual Meeting of the Association for Computational Linguistics",
+    "first_author": "Vaidehi Patil"
+   },
+   "lookup": {
+    "title": true,
+    "first_author": true,
+    "year": true,
+    "doi": false,
+    "venue": true
+   },
+   "reference": {
+    "title": "Overlap-based Vocabulary Generation Improves Cross-lingual Transfer Among Related Languages",
+    "year": 2022,
+    "doi": "10.18653/v1/2022.acl-long.18",
+    "venue": "Proceedings of the 60th Annual Meeting of the Association for Computational Linguistics (Volume 1: Long Papers)",
+    "first_author": "Vaidehi Patil"
+   }
+  },
+  {
+   "set": "acl",
+   "key": "2022.acl-long.21",
+   "seconds": 0.18,
+   "offline": {
+    "title": true,
+    "first_author": false,
+    "year": false,
+    "doi": false,
+    "venue": false
+   },
+   "got_offline": {
+    "title": "New Intent Discovery with Pre-training and Contrastive Learning",
+    "year": 2025,
+    "doi": null,
+    "venue": null,
+    "first_author": null
+   },
+   "lookup": {
+    "title": true,
+    "first_author": false,
+    "year": false,
+    "doi": false,
+    "venue": false
+   },
+   "reference": {
+    "title": "New Intent Discovery with Pre-training and Contrastive Learning",
+    "year": 2022,
+    "doi": "10.18653/v1/2022.acl-long.21",
+    "venue": "Proceedings of the 60th Annual Meeting of the Association for Computational Linguistics (Volume 1: Long Papers)",
+    "first_author": "Yuwei Zhang"
+   }
+  },
+  {
+   "set": "acl",
+   "key": "2022.acl-long.24",
+   "seconds": 0.075,
+   "offline": {
+    "title": true,
+    "first_author": true,
+    "year": true,
+    "doi": false,
+    "venue": true
+   },
+   "got_offline": {
+    "title": "Multi-Party Empathetic Dialogue Generation: A New Task for Dialog Systems",
+    "year": 2022,
+    "doi": null,
+    "venue": "Proceedings of the 60th Annual Meeting of the Association for Computational Linguistics",
+    "first_author": "Lingyu Zhu"
+   },
+   "lookup": {
+    "title": true,
+    "first_author": true,
+    "year": true,
+    "doi": false,
+    "venue": true
+   },
+   "reference": {
+    "title": "Multi-Party Empathetic Dialogue Generation: A New Task for Dialog Systems",
+    "year": 2022,
+    "doi": "10.18653/v1/2022.acl-long.24",
+    "venue": "Proceedings of the 60th Annual Meeting of the Association for Computational Linguistics (Volume 1: Long Papers)",
+    "first_author": "Lingyu Zhu"
+   }
+  },
+  {
+   "set": "acl",
+   "key": "2022.acl-long.27",
+   "seconds": 0.071,
+   "offline": {
+    "title": true,
+    "first_author": true,
+    "year": true,
+    "doi": false,
+    "venue": true
+   },
+   "got_offline": {
+    "title": "QuoteR: A Benchmark of Quote Recommendation for Writing",
+    "year": 2022,
+    "doi": null,
+    "venue": "Proceedings of the 60th Annual Meeting of the Association for Computational Linguistics",
+    "first_author": "Fanchao Qi"
+   },
+   "lookup": {
+    "title": true,
+    "first_author": true,
+    "year": true,
+    "doi": false,
+    "venue": true
+   },
+   "reference": {
+    "title": "QuoteR: A Benchmark of Quote Recommendation for Writing",
+    "year": 2022,
+    "doi": "10.18653/v1/2022.acl-long.27",
+    "venue": "Proceedings of the 60th Annual Meeting of the Association for Computational Linguistics (Volume 1: Long Papers)",
+    "first_author": "Fanchao Qi"
+   }
+  },
+  {
+   "set": "acl",
+   "key": "2022.acl-long.30",
+   "seconds": 0.065,
+   "offline": {
+    "title": true,
+    "first_author": true,
+    "year": true,
+    "doi": false,
+    "venue": true
+   },
+   "got_offline": {
+    "title": "Cross-Utterance Conditioned VAE for Non-Autoregressive Text-to-Speech",
+    "year": 2022,
+    "doi": null,
+    "venue": "Proceedings of the 60th Annual Meeting of the Association for Computational Linguistics",
+    "first_author": "Yang Li"
+   },
+   "lookup": {
+    "title": true,
+    "first_author": true,
+    "year": true,
+    "doi": false,
+    "venue": true
+   },
+   "reference": {
+    "title": "Cross-Utterance Conditioned VAE for Non-Autoregressive Text-to-Speech",
+    "year": 2022,
+    "doi": "10.18653/v1/2022.acl-long.30",
+    "venue": "Proceedings of the 60th Annual Meeting of the Association for Computational Linguistics (Volume 1: Long Papers)",
+    "first_author": "Yang Li"
+   }
+  },
+  {
+   "set": "plos",
+   "key": "10.1371/journal.pone.0278239",
+   "seconds": 0.049,
+   "offline": {
+    "title": true,
+    "first_author": true,
+    "year": true,
+    "doi": true,
+    "venue": true
+   },
+   "got_offline": {
+    "title": "Vestibular contribution to path integration deficits in ‘at-genetic-risk’ for Alzheimer’s disease",
+    "year": 2023,
+    "doi": "10.1371/journal.pone.0278239",
+    "venue": "PLoS ONE",
+    "first_author": "Gillian Coughlan"
+   },
+   "lookup": {
+    "title": true,
+    "first_author": true,
+    "year": true,
+    "doi": true,
+    "venue": true
+   },
+   "reference": {
+    "title": "Vestibular contribution to path integration deficits in ‘at-genetic-risk’ for Alzheimer’s disease",
+    "year": 2023,
+    "doi": "10.1371/journal.pone.0278239",
+    "venue": "PLOS ONE",
+    "first_author": "Gillian Coughlan"
+   }
+  },
+  {
+   "set": "plos",
+   "key": "10.1371/journal.pone.0271081",
+   "seconds": 0.034,
+   "offline": {
+    "title": true,
+    "first_author": true,
+    "year": true,
+    "doi": true,
+    "venue": true
+   },
+   "got_offline": {
+    "title": "MYB and ELF3 differentially modulate laborinducing gene expression in myometrial cells",
+    "year": 2023,
+    "doi": "10.1371/journal.pone.0271081",
+    "venue": "PLoS ONE",
+    "first_author": "Virlana M. Shchuka"
+   },
+   "lookup": {
+    "title": true,
+    "first_author": true,
+    "year": true,
+    "doi": true,
+    "venue": true
+   },
+   "reference": {
+    "title": "MYB and ELF3 differentially modulate labor-inducing gene expression in myometrial cells",
+    "year": 2023,
+    "doi": "10.1371/journal.pone.0271081",
+    "venue": "PLOS ONE",
+    "first_author": "Virlana M. Shchuka"
+   }
+  },
+  {
+   "set": "plos",
+   "key": "10.1371/journal.pone.0279988",
+   "seconds": 0.036,
+   "offline": {
+    "title": true,
+    "first_author": true,
+    "year": true,
+    "doi": true,
+    "venue": true
+   },
+   "got_offline": {
+    "title": "Adjusting products with compensatory elements using a digital twin: Model and methodology",
+    "year": 2023,
+    "doi": "10.1371/journal.pone.0279988",
+    "venue": "PLoS ONE",
+    "first_author": "Jaromir Konecny"
+   },
+   "lookup": {
+    "title": true,
+    "first_author": true,
+    "year": true,
+    "doi": true,
+    "venue": true
+   },
+   "reference": {
+    "title": "Adjusting products with compensatory elements using a digital twin: Model and methodology",
+    "year": 2023,
+    "doi": "10.1371/journal.pone.0279988",
+    "venue": "PLOS ONE",
+    "first_author": "Jaromir Konecny"
+   }
+  },
+  {
+   "set": "plos",
+   "key": "10.1371/journal.pone.0279842",
+   "seconds": 0.03,
+   "offline": {
+    "title": true,
+    "first_author": true,
+    "year": true,
+    "doi": true,
+    "venue": true
+   },
+   "got_offline": {
+    "title": "Adverse drug event detection using natural language processing: A scoping review of supervised learning methods",
+    "year": 2023,
+    "doi": "10.1371/journal.pone.0279842",
+    "venue": "PLoS ONE",
+    "first_author": "Rachel M. Murphy"
+   },
+   "lookup": {
+    "title": true,
+    "first_author": true,
+    "year": true,
+    "doi": true,
+    "venue": true
+   },
+   "reference": {
+    "title": "Adverse drug event detection using natural language processing: A scoping review of supervised learning methods",
+    "year": 2023,
+    "doi": "10.1371/journal.pone.0279842",
+    "venue": "PLOS ONE",
+    "first_author": "Rachel M. Murphy"
+   }
+  },
+  {
+   "set": "plos",
+   "key": "10.1371/journal.pone.0279934",
+   "seconds": 0.035,
+   "offline": {
+    "title": true,
+    "first_author": true,
+    "year": true,
+    "doi": true,
+    "venue": true
+   },
+   "got_offline": {
+    "title": "An automated method for the assessment of the rice grain germination rate",
+    "year": 2023,
+    "doi": "10.1371/journal.pone.0279934",
+    "venue": "PLoS ONE",
+    "first_author": "Yongzhong Zhang"
+   },
+   "lookup": {
+    "title": true,
+    "first_author": true,
+    "year": true,
+    "doi": true,
+    "venue": true
+   },
+   "reference": {
+    "title": "An automated method for the assessment of the rice grain germination rate",
+    "year": 2023,
+    "doi": "10.1371/journal.pone.0279934",
+    "venue": "PLOS ONE",
+    "first_author": "Yongzhong Zhang"
+   }
+  },
+  {
+   "set": "plos",
+   "key": "10.1371/journal.pone.0279995",
+   "seconds": 0.027,
+   "offline": {
+    "title": true,
+    "first_author": true,
+    "year": true,
+    "doi": true,
+    "venue": true
+   },
+   "got_offline": {
+    "title": "Comparison of the size of bilateral testis in children with unilateral non-communicating hydrocele and its correlation with age",
+    "year": 2023,
+    "doi": "10.1371/journal.pone.0279995",
+    "venue": "PLoS ONE",
+    "first_author": "Peiqiang Li"
+   },
+   "lookup": {
+    "title": true,
+    "first_author": true,
+    "year": true,
+    "doi": true,
+    "venue": true
+   },
+   "reference": {
+    "title": "Comparison of the size of bilateral testis in children with unilateral non-communicating hydrocele and its correlation with age",
+    "year": 2023,
+    "doi": "10.1371/journal.pone.0279995",
+    "venue": "PLOS ONE",
+    "first_author": "Peiqiang Li"
+   }
+  },
+  {
+   "set": "plos",
+   "key": "10.1371/journal.pone.0279537",
+   "seconds": 0.037,
+   "offline": {
+    "title": true,
+    "first_author": true,
+    "year": true,
+    "doi": true,
+    "venue": true
+   },
+   "got_offline": {
+    "title": "Use of the reversible jump Markov chain Monte Carlo algorithm to select multiplicative terms in the AMMI-Bayesian model",
+    "year": 2023,
+    "doi": "10.1371/journal.pone.0279537",
+    "venue": "PLoS ONE",
+    "first_author": "Carlos Pereira da Silva"
+   },
+   "lookup": {
+    "title": true,
+    "first_author": true,
+    "year": true,
+    "doi": true,
+    "venue": true
+   },
+   "reference": {
+    "title": "Use of the reversible jump Markov chain Monte Carlo algorithm to select multiplicative terms in the AMMI-Bayesian model",
+    "year": 2023,
+    "doi": "10.1371/journal.pone.0279537",
+    "venue": "PLOS ONE",
+    "first_author": "Carlos Pereira da Silva"
+   }
+  },
+  {
+   "set": "plos",
+   "key": "10.1371/journal.pone.0280006",
+   "seconds": 0.032,
+   "offline": {
+    "title": true,
+    "first_author": true,
+    "year": true,
+    "doi": true,
+    "venue": true
+   },
+   "got_offline": {
+    "title": "MMKE: Multi-trial vector-based monkey king evolution algorithm and its applications for engineering optimization problems",
+    "year": 2023,
+    "doi": "10.1371/journal.pone.0280006",
+    "venue": "PLoS ONE",
+    "first_author": "Mohammad H. Nadimi-Shahraki"
+   },
+   "lookup": {
+    "title": true,
+    "first_author": true,
+    "year": true,
+    "doi": true,
+    "venue": true
+   },
+   "reference": {
+    "title": "MMKE: Multi-trial vector-based monkey king evolution algorithm and its applications for engineering optimization problems",
+    "year": 2023,
+    "doi": "10.1371/journal.pone.0280006",
+    "venue": "PLOS ONE",
+    "first_author": "Mohammad H. Nadimi-Shahraki"
+   }
+  },
+  {
+   "set": "plos",
+   "key": "10.1371/journal.pone.0274657",
+   "seconds": 0.032,
+   "offline": {
+    "title": true,
+    "first_author": true,
+    "year": true,
+    "doi": true,
+    "venue": true
+   },
+   "got_offline": {
+    "title": "Trends of cleft surgeries and predictors of late primary surgery among children with cleft lip and palate at the University College Hospital, Nigeria: A retrospective cohort study",
+    "year": 2023,
+    "doi": "10.1371/journal.pone.0274657",
+    "venue": "PLoS ONE",
+    "first_author": "Afieharo Igbibia Michael"
+   },
+   "lookup": {
+    "title": true,
+    "first_author": true,
+    "year": true,
+    "doi": true,
+    "venue": true
+   },
+   "reference": {
+    "title": "Trends of cleft surgeries and predictors of late primary surgery among children with cleft lip and palate at the University College Hospital, Nigeria: A retrospective cohort study",
+    "year": 2023,
+    "doi": "10.1371/journal.pone.0274657",
+    "venue": "PLOS ONE",
+    "first_author": "Afieharo Igbibia Michael"
+   }
+  },
+  {
+   "set": "plos",
+   "key": "10.1371/journal.pone.0278932",
+   "seconds": 0.033,
+   "offline": {
+    "title": true,
+    "first_author": true,
+    "year": true,
+    "doi": true,
+    "venue": true
+   },
+   "got_offline": {
+    "title": "Impact of the COVID-19 pandemic and multiplex polymerase chain reaction test on outpatient antibiotic prescriptions for pediatric respiratory infection",
+    "year": 2023,
+    "doi": "10.1371/journal.pone.0278932",
+    "venue": "PLoS ONE",
+    "first_author": "Daisuke Kitagawa"
+   },
+   "lookup": {
+    "title": true,
+    "first_author": true,
+    "year": true,
+    "doi": true,
+    "venue": true
+   },
+   "reference": {
+    "title": "Impact of the COVID-19 pandemic and multiplex polymerase chain reaction test on outpatient antibiotic prescriptions for pediatric respiratory infection",
+    "year": 2023,
+    "doi": "10.1371/journal.pone.0278932",
+    "venue": "PLOS ONE",
+    "first_author": "Daisuke Kitagawa"
+   }
+  },
+  {
+   "set": "plos",
+   "key": "10.1371/journal.pone.0279997",
+   "seconds": 0.035,
+   "offline": {
+    "title": true,
+    "first_author": true,
+    "year": true,
+    "doi": true,
+    "venue": true
+   },
+   "got_offline": {
+    "title": "Game bird carcasses are less persistent than raptor carcasses, but can predict raptor persistence dynamics",
+    "year": 2023,
+    "doi": "10.1371/journal.pone.0279997",
+    "venue": "PLoS ONE",
+    "first_author": "Eric Hallingstad"
+   },
+   "lookup": {
+    "title": true,
+    "first_author": true,
+    "year": true,
+    "doi": true,
+    "venue": true
+   },
+   "reference": {
+    "title": "Game bird carcasses are less persistent than raptor carcasses, but can predict raptor persistence dynamics",
+    "year": 2023,
+    "doi": "10.1371/journal.pone.0279997",
+    "venue": "PLOS ONE",
+    "first_author": "Eric Hallingstad"
+   }
+  },
+  {
+   "set": "plos",
+   "key": "10.1371/journal.pone.0279983",
+   "seconds": 0.049,
+   "offline": {
+    "title": true,
+    "first_author": true,
+    "year": true,
+    "doi": true,
+    "venue": true
+   },
+   "got_offline": {
+    "title": "Gene silencing for invasive paper wasp management: Synthesized dsRNA can modify gene expression but did not affect mortality",
+    "year": 2023,
+    "doi": "10.1371/journal.pone.0279983",
+    "venue": "PLoS ONE",
+    "first_author": "Mariana Bulgarella"
+   },
+   "lookup": {
+    "title": true,
+    "first_author": true,
+    "year": true,
+    "doi": true,
+    "venue": true
+   },
+   "reference": {
+    "title": "Gene silencing for invasive paper wasp management: Synthesized dsRNA can modify gene expression but did not affect mortality",
+    "year": 2023,
+    "doi": "10.1371/journal.pone.0279983",
+    "venue": "PLOS ONE",
+    "first_author": "Mariana Bulgarella"
+   }
+  },
+  {
+   "set": "plos",
+   "key": "10.1371/journal.pone.0275859",
+   "seconds": 0.037,
+   "offline": {
+    "title": true,
+    "first_author": true,
+    "year": true,
+    "doi": true,
+    "venue": true
+   },
+   "got_offline": {
+    "title": "An analysis of the impact of China’s macroeconomic performance on its trade partners: Evidence based on the GVAR model",
+    "year": 2023,
+    "doi": "10.1371/journal.pone.0275859",
+    "venue": "PLoS ONE",
+    "first_author": "Aftab Alam"
+   },
+   "lookup": {
+    "title": true,
+    "first_author": true,
+    "year": true,
+    "doi": true,
+    "venue": true
+   },
+   "reference": {
+    "title": "An analysis of the impact of China’s macroeconomic performance on its trade partners: Evidence based on the GVAR model",
+    "year": 2023,
+    "doi": "10.1371/journal.pone.0275859",
+    "venue": "PLOS ONE",
+    "first_author": "Aftab Alam"
+   }
+  },
+  {
+   "set": "plos",
+   "key": "10.1371/journal.pone.0278599",
+   "seconds": 0.034,
+   "offline": {
+    "title": true,
+    "first_author": true,
+    "year": true,
+    "doi": true,
+    "venue": true
+   },
+   "got_offline": {
+    "title": "TailCoR: A new and simple metric for tail correlations that disentangles the linear and nonlinear dependencies that cause extreme co-movements",
+    "year": 2023,
+    "doi": "10.1371/journal.pone.0278599",
+    "venue": "PLoS ONE",
+    "first_author": "Sladana Babić"
+   },
+   "lookup": {
+    "title": true,
+    "first_author": true,
+    "year": true,
+    "doi": true,
+    "venue": true
+   },
+   "reference": {
+    "title": "TailCoR: A new and simple metric for tail correlations that disentangles the linear and nonlinear dependencies that cause extreme co-movements",
+    "year": 2023,
+    "doi": "10.1371/journal.pone.0278599",
+    "venue": "PLOS ONE",
+    "first_author": "Sladana Babić"
+   }
+  },
+  {
+   "set": "plos",
+   "key": "10.1371/journal.pone.0279954",
+   "seconds": 0.038,
+   "offline": {
+    "title": true,
+    "first_author": true,
+    "year": true,
+    "doi": true,
+    "venue": true
+   },
+   "got_offline": {
+    "title": "Psychometric properties of the Social Support Scale (SSS) in two Aboriginal samples",
+    "year": 2023,
+    "doi": "10.1371/journal.pone.0279954",
+    "venue": "PLoS ONE",
+    "first_author": "Pedro Henrique Ribeiro Santiago"
+   },
+   "lookup": {
+    "title": true,
+    "first_author": true,
+    "year": true,
+    "doi": true,
+    "venue": true
+   },
+   "reference": {
+    "title": "Psychometric properties of the Social Support Scale (SSS) in two Aboriginal samples",
+    "year": 2023,
+    "doi": "10.1371/journal.pone.0279954",
+    "venue": "PLOS ONE",
+    "first_author": "Pedro Henrique Ribeiro Santiago"
+   }
+  },
+  {
+   "set": "plos",
+   "key": "10.1371/journal.pone.0274716",
+   "seconds": 0.035,
+   "offline": {
+    "title": true,
+    "first_author": true,
+    "year": true,
+    "doi": true,
+    "venue": true
+   },
+   "got_offline": {
+    "title": "Twenty-seven ZAD-ZNF genes of Drosophila melanogaster are orthologous to the embryo polarity determining mosquito gene cucoid",
+    "year": 2023,
+    "doi": "10.1371/journal.pone.0274716",
+    "venue": "PLoS ONE",
+    "first_author": "Muzi Li"
+   },
+   "lookup": {
+    "title": true,
+    "first_author": true,
+    "year": true,
+    "doi": true,
+    "venue": true
+   },
+   "reference": {
+    "title": "Twenty-seven ZAD-ZNF genes of Drosophila melanogaster are orthologous to the embryo polarity determining mosquito gene cucoid",
+    "year": 2023,
+    "doi": "10.1371/journal.pone.0274716",
+    "venue": "PLOS ONE",
+    "first_author": "Muzi Li"
+   }
+  },
+  {
+   "set": "plos",
+   "key": "10.1371/journal.pone.0279026",
+   "seconds": 0.045,
+   "offline": {
+    "title": true,
+    "first_author": true,
+    "year": true,
+    "doi": true,
+    "venue": true
+   },
+   "got_offline": {
+    "title": "The continued effects of COVID-19 on the lives and livelihoods of vegetable farmers in India",
+    "year": 2023,
+    "doi": "10.1371/journal.pone.0279026",
+    "venue": "PLoS ONE",
+    "first_author": "Sandhya S. Kumar"
+   },
+   "lookup": {
+    "title": true,
+    "first_author": true,
+    "year": true,
+    "doi": true,
+    "venue": true
+   },
+   "reference": {
+    "title": "The continued effects of COVID-19 on the lives and livelihoods of vegetable farmers in India",
+    "year": 2023,
+    "doi": "10.1371/journal.pone.0279026",
+    "venue": "PLOS ONE",
+    "first_author": "Sandhya S. Kumar"
+   }
+  },
+  {
+   "set": "plos",
+   "key": "10.1371/journal.pone.0279880",
+   "seconds": 0.029,
+   "offline": {
+    "title": true,
+    "first_author": true,
+    "year": true,
+    "doi": true,
+    "venue": true
+   },
+   "got_offline": {
+    "title": "Usability and acceptance of a mobile health wallet for pregnancy-related healthcare: A mixed methods study on stakeholders’ perceptions in central Madagascar",
+    "year": 2023,
+    "doi": "10.1371/journal.pone.0279880",
+    "venue": "PLoS ONE",
+    "first_author": "Etienne Lacroze"
+   },
+   "lookup": {
+    "title": true,
+    "first_author": true,
+    "year": true,
+    "doi": true,
+    "venue": true
+   },
+   "reference": {
+    "title": "Usability and acceptance of a mobile health wallet for pregnancy-related healthcare: A mixed methods study on stakeholders’ perceptions in central Madagascar",
+    "year": 2023,
+    "doi": "10.1371/journal.pone.0279880",
+    "venue": "PLOS ONE",
+    "first_author": "Etienne Lacroze"
+   }
+  },
+  {
+   "set": "plos",
+   "key": "10.1371/journal.pone.0279578",
+   "seconds": 0.038,
+   "offline": {
+    "title": true,
+    "first_author": true,
+    "year": true,
+    "doi": true,
+    "venue": true
+   },
+   "got_offline": {
+    "title": "SARS-CoV-2 replicates and displays oncolytic properties in clear cell and papillary renal cell carcinoma",
+    "year": 2023,
+    "doi": "10.1371/journal.pone.0279578",
+    "venue": "PLoS ONE",
+    "first_author": "Oi Kuan Choong"
+   },
+   "lookup": {
+    "title": true,
+    "first_author": true,
+    "year": true,
+    "doi": true,
+    "venue": true
+   },
+   "reference": {
+    "title": "SARS-CoV-2 replicates and displays oncolytic properties in clear cell and papillary renal cell carcinoma",
+    "year": 2023,
+    "doi": "10.1371/journal.pone.0279578",
+    "venue": "PLOS ONE",
+    "first_author": "Oi Kuan Choong"
+   }
+  },
+  {
+   "set": "plos",
+   "key": "10.1371/journal.pone.0276597",
+   "seconds": 0.031,
+   "offline": {
+    "title": true,
+    "first_author": true,
+    "year": true,
+    "doi": true,
+    "venue": true
+   },
+   "got_offline": {
+    "title": "Validation of Sepsis-3 using survival analysis and clinical evaluation of quick SOFA, SIRS, and burn-specific SIRS for sepsis in burn patients with suspected infection",
+    "year": 2023,
+    "doi": "10.1371/journal.pone.0276597",
+    "venue": "PLoS ONE",
+    "first_author": "Jaechul Yoon"
+   },
+   "lookup": {
+    "title": true,
+    "first_author": true,
+    "year": true,
+    "doi": true,
+    "venue": true
+   },
+   "reference": {
+    "title": "Validation of Sepsis-3 using survival analysis and clinical evaluation of quick SOFA, SIRS, and burn-specific SIRS for sepsis in burn patients with suspected infection",
+    "year": 2023,
+    "doi": "10.1371/journal.pone.0276597",
+    "venue": "PLOS ONE",
+    "first_author": "Jaechul Yoon"
+   }
+  }
+ ],
+ "lookup": {
+  "acl": {
+   "papers": 20,
+   "fields": {
+    "title": {
+     "correct": 20,
+     "n": 20,
+     "accuracy": 1.0
+    },
+    "first_author": {
+     "correct": 18,
+     "n": 20,
+     "accuracy": 0.9
+    },
+    "year": {
+     "correct": 19,
+     "n": 20,
+     "accuracy": 0.95
+    },
+    "doi": {
+     "correct": 1,
+     "n": 10,
+     "accuracy": 0.1
+    },
+    "venue": {
+     "correct": 19,
+     "n": 20,
+     "accuracy": 0.95
+    }
+   }
+  },
+  "arxiv": {
+   "papers": 20,
+   "fields": {
+    "title": {
+     "correct": 20,
+     "n": 20,
+     "accuracy": 1.0
+    },
+    "first_author": {
+     "correct": 17,
+     "n": 20,
+     "accuracy": 0.85
+    },
+    "year": {
+     "correct": 17,
+     "n": 20,
+     "accuracy": 0.85
+    },
+    "doi": {
+     "correct": 0,
+     "n": 0,
+     "accuracy": null
+    },
+    "venue": {
+     "correct": 0,
+     "n": 0,
+     "accuracy": null
+    }
+   }
+  },
+  "plos": {
+   "papers": 20,
+   "fields": {
+    "title": {
+     "correct": 20,
+     "n": 20,
+     "accuracy": 1.0
+    },
+    "first_author": {
+     "correct": 20,
+     "n": 20,
+     "accuracy": 1.0
+    },
+    "year": {
+     "correct": 20,
+     "n": 20,
+     "accuracy": 1.0
+    },
+    "doi": {
+     "correct": 20,
+     "n": 20,
+     "accuracy": 1.0
+    },
+    "venue": {
+     "correct": 20,
+     "n": 20,
+     "accuracy": 1.0
+    }
+   }
+  },
+  "all": {
+   "papers": 60,
+   "fields": {
+    "title": {
+     "correct": 60,
+     "n": 60,
+     "accuracy": 1.0
+    },
+    "first_author": {
+     "correct": 55,
+     "n": 60,
+     "accuracy": 0.917
+    },
+    "year": {
+     "correct": 56,
+     "n": 60,
+     "accuracy": 0.933
+    },
+    "doi": {
+     "correct": 21,
+     "n": 30,
+     "accuracy": 0.7
+    },
+    "venue": {
+     "correct": 39,
+     "n": 40,
+     "accuracy": 0.975
+    }
+   }
+  }
+ }
+}

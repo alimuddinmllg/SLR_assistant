@@ -37,7 +37,10 @@ TEMPLATES = Path(__file__).parent / "templates"
 SUFFIX = ".slr.sqlite"
 LOCAL_HOSTS = {"127.0.0.1", "localhost", "[::1]", "::1", "testserver"}
 EXPORT_FILES = {"report.html", "slr_matrix.csv", "included.bib", "synthesis.md", "search_log.md", "prisma_flow.svg",
-                "prisma_counts.json", "ai_use_statement.txt", "gate.json"}
+                "prisma_counts.json", "ai_use_statement.txt", "gate.json",
+                # journal supplements (export/journal.py)
+                "prisma_2020_checklist.md", "characteristics.tex", "characteristics.md", "characteristics.csv",
+                "characteristics.docx", "appraisal_traffic_light.svg", "search_appendix.md", "data_availability.txt"}
 
 
 def slugify(name: str) -> str:
@@ -366,7 +369,8 @@ def create_app(workspace: str | Path = ".", backend_factory: Callable[[], Any] |
             s.close()
         running = [j.as_dict() for j in jobs.values() if j.review == name and j.status == "running"]
         has_report = (ws.export_dir(name) / "report.html").exists()
-        return render("review.html.j2", name=name, s=summary, running=running, has_report=has_report)
+        return render("review.html.j2", name=name, s=summary, running=running, has_report=has_report,
+                      has_journal=(ws.export_dir(name) / "prisma_2020_checklist.md").exists())
 
     @app.get("/r/{name}/screen", response_class=HTMLResponse)
     def screen_page(name: str, stage: str = "title_abstract", show: str = "all", rq: int = 0) -> HTMLResponse:
@@ -436,11 +440,13 @@ def create_app(workspace: str | Path = ".", backend_factory: Callable[[], Any] |
 
     @app.post("/r/{name}/report")
     def build_report(name: str) -> RedirectResponse:
+        from ..export.journal import export_journal
         from ..export.report import export_all
 
         s = ws.open(name)
         try:
             export_all(s, ws.export_dir(name))
+            export_journal(s, ws.export_dir(name))
         finally:
             s.close()
         return RedirectResponse(f"/r/{name}/files/report.html", status_code=303)

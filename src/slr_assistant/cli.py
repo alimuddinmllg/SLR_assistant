@@ -632,12 +632,58 @@ def export_all(out_dir: Path = typer.Argument(Path("slr_export"))) -> None:
     out(X.export_all(store(), out_dir))
 
 
+@export_app.command("journal")
+def export_journal(out_dir: Path = typer.Argument(Path("slr_export/journal"))) -> None:
+    """Journal supplements: PRISMA 2020 checklist, characteristics table (LaTeX/Word/Markdown), traffic-light
+    figure, per-database search appendix, data availability statement."""
+    from .export.journal import export_journal as _ej
+
+    out(_ej(store(), out_dir))
+
+
 @export_app.command("bundle")
 def export_bundle(zip_path: Path = typer.Argument(Path("slr_open_data.zip")), doi: Optional[str] = None) -> None:
     out(X.export_bundle(store(), zip_path, doi))
 
 
 # ------------------------------------------------------------------------------ one-shot exploration
+
+bench_app = typer.Typer(no_args_is_help=True, help="Accuracy benchmarks on public data.")
+app.add_typer(bench_app, name="bench")
+
+
+@bench_app.command("metadata")
+def bench_metadata(n: int = typer.Option(20, help="PDFs per set."),
+                   sets: str = typer.Option("arxiv,acl,plos", help="Comma-separated: arxiv, acl, plos."),
+                   lookup: bool = typer.Option(True, "--lookup/--no-lookup", help="Also score the online check."),
+                   cache: Path = typer.Option(Path(".bench_cache"), help="Where PDFs and references are cached."),
+                   output: Optional[Path] = typer.Option(None, "-o", help="Write JSON results here.")) -> None:
+    """Title/author/year/DOI/venue accuracy on public PDFs (arXiv, ACL Anthology, PLOS ONE)."""
+    from .bench import metadata_markdown
+    from .bench.metadata_bench import run
+
+    res = run(cache, n, tuple(x.strip() for x in sets.split(",") if x.strip()), lookup,
+              log=lambda m: typer.echo(m, err=True))
+    if output:
+        output.write_text(json.dumps(res, indent=1, ensure_ascii=False, default=str), encoding="utf-8")
+    out(metadata_markdown(res))
+
+
+@bench_app.command("screening")
+def bench_screening(reviews: Optional[str] = typer.Option(None, help="Comma-separated SYNERGY dataset names."),
+                    llm: bool = typer.Option(False, "--llm/--no-llm", help="Draft each protocol with the local model."),
+                    workdir: Path = typer.Option(Path(".bench_cache/screening"), help="Scratch review databases."),
+                    output: Optional[Path] = typer.Option(None, "-o", help="Write JSON results here.")) -> None:
+    """Ranking (AUC, WSS@95) and suggestion recall against real reviews' decisions (SYNERGY+)."""
+    from .bench import screening_markdown
+    from .bench.screening_bench import DEFAULT_REVIEWS, run
+
+    names = tuple(x.strip() for x in reviews.split(",")) if reviews else DEFAULT_REVIEWS
+    res = run(names, _llm_backend(llm), workdir, log=lambda m: typer.echo(m, err=True))
+    if output:
+        output.write_text(json.dumps(res, indent=1, ensure_ascii=False, default=str), encoding="utf-8")
+    out(screening_markdown(res))
+
 
 @app.command()
 def web(workspace: Path = typer.Option(Path("."), help="Folder holding the review databases (*.slr.sqlite)."),

@@ -72,7 +72,7 @@ The stages run in this order; each writes to the SQLite store:
 11. **Appraisal** (`appraisal.py`) — 12-aspect REFORMS-based checklist defined in `models.APPRAISAL_ASPECTS`
 12. **Compare / Gaps / Claims** (`compare.py`, `gaps.py`, `claims.py`) — comparability blocks, gap cards (PICO-style), synthesis claims with `[E…]` locators
 13. **Gate** (`gate.py`) — 8 submission-ready checks; never blocks a draft export, only withholds the "submission-ready" label
-14. **Export** (`export/`) — Jinja2 HTML report, CSV matrix, BibTeX, PRISMA 2020 SVG flow, PRISMA-S search log, AI-use statement, open-data bundle
+14. **Export** (`export/`) — Jinja2 HTML report, CSV matrix, BibTeX, PRISMA 2020 SVG flow, PRISMA-S search log, AI-use statement, open-data bundle; `export/journal.py` (`slr export journal`, also run by the web report button) adds the PRISMA 2020 checklist, the characteristics table (LaTeX/Word/Markdown/CSV; the .docx is written by a small built-in writer, no python-docx), the risk-of-bias traffic-light SVG, the per-database search appendix and the data availability statement. It is kept apart from `report.py` on purpose
 
 ### Evidence integrity invariant
 
@@ -93,6 +93,10 @@ Concept blocks are OR-within / AND-between. `slr terms expand` runs in order: (1
 ### CLI structure (`cli.py`)
 
 Built with Typer. Sub-commands are grouped into sub-typers (`protocol`, `terms`, `screen`, `evidence`, `gap`, `claim`, `gate`, `export`). The database path comes from `--db` or `SLR_DB`; the `store()` helper reads whichever is set.
+
+### Benchmarks (`bench/`)
+
+`slr bench metadata` downloads open-access PDFs (arXiv, ACL Anthology, PLOS ONE via Crossref) with reference metadata into `.bench_cache/` (gitignored) and scores page-1 extraction with and without the online check. `slr bench screening` loads SYNERGY+ reviews through the `synergy-dataset` package (`pip install -e ".[bench]"`), drafts a protocol from each review title (rules, or `--llm`), then runs dedup, `rank_all` and `suggest` in scratch databases and reports AUC, WSS@95, recall@k and how many includes the suggestions would exclude. Results live in `benchmarks/` (`RESULTS.md` + json). Novelty in `ranking.py` uses an inverted index (`_nearest_prior`), pruning very common terms above 600 reports, so 7k-record reviews finish.
 
 ### Testing
 

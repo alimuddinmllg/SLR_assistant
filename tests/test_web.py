@@ -98,6 +98,9 @@ def test_report_build_and_files(ws: Path) -> None:
     r = c.post("/r/pi/report", follow_redirects=True)
     assert r.status_code == 200 and "<html" in r.text.lower()
     assert c.get("/r/pi/files/slr_matrix.csv").status_code == 200
+    assert c.get("/r/pi/files/prisma_2020_checklist.md").status_code == 200
+    assert c.get("/r/pi/files/characteristics.docx").status_code == 200
+    assert "PRISMA 2020 checklist" in c.get("/r/pi").text
     assert c.get("/r/pi/files/..%2Fpi.slr.sqlite").status_code == 404
     assert c.get("/r/pi/files/pi.slr.sqlite").status_code == 404
 

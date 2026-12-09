@@ -41,7 +41,7 @@ _BOILER = re.compile(
     r"|\bthesis\b|\bdissertation\b|submitted (in|to|for)|partial fulfil|award(ing)? (date|institution)"
     r"|\bvol(ume)?\.?\s*[\dIVX]|\bnomor\b|\bissue\s*\d|\bno\.\s*\d|\bissn\b|\bdoi\b|doi\.org|https?://|www\."
     r"|^(the\s+)?(international\s+)?journal\b|^jurnal\b|\bjournal of\b|proceedings of|\btransactions on\b"
-    r"|copyright|©|all rights reserved|^(received|accepted|revised|published|submitted|available online)\b"
+    r"|copyright\s*(?:©|\(c\)|\d|notice|holder|by\b|and\b|law)|^copyright\b|©|c⃝|all rights reserved|^(received|accepted|revised|published|submitted|available online)\b"
     r"|contents lists|sciencedirect|elsevier|springer|\bmdpi\b|\bieee\b|\bacm\b|licen[cs]e|open access"
     r"|creative commons|correspond|e-?mail|@|^(abstract|abstrak|keywords?|kata kunci|index terms)\b"
     r"|^page\s*\d|\bpreprint\b|arxiv|under review|research portal|link to publication|download date"
@@ -194,7 +194,7 @@ def _authors_after(usable: list[_Line], idx: int) -> list[str]:
     for ln in usable[idx + 1: idx + 6]:
         if ln.y0 - title_y > 90:
             break
-        t = re.sub(r"[\d¹²³⁴⁵⁶⁷⁸⁹⁰*†‡§¶#]+", "", ln.text).strip(" ,;")
+        t = re.sub(r"[\d¹²³⁴⁵⁶⁷⁸⁹⁰*∗⁎†‡§¶#☯✉✝⋆★•]+", "", ln.text).strip(" ,;")
         if not t or re.search(r"univ|institut|faculty|department|school|college|lab|@|\b(road|street|jl\.)\b", t, re.I):
             break
         parts = [p.strip() for p in re.split(r",|;|\band\b|&", t) if p.strip()]
@@ -237,7 +237,7 @@ def find_year(text: str, margin_text: str | None = None, max_year: int | None = 
         ("published_date", rf"(?:published( online)?|available online|publication date|award date|date of publication)"
                            rf"\s*:?[^.]{{0,40}}?\b{_YEAR}\b"),
         ("issue_line", rf"(?:\bvol(?:ume)?\.?|\bnomor\b|\bissue\b|\bno\.)[^\n]{{0,40}}?\b{_YEAR}\b"),
-        ("copyright", rf"(?:©|\(c\)|copyright)\s*{_YEAR}\b"),
+        ("copyright", rf"(?:©|c⃝|\(c\)|copyright)\s*{_YEAR}\b"),
         ("accepted_date", rf"accepted\s*:?[^.;]{{0,30}}?\b{_YEAR}\b"),
         ("dated_line", rf"\b{_MONTHS}\.?\s+(?:\d{{1,2}}\s*[–-]\s*\d{{1,2}},?\s+|\d{{1,2}},?\s+)?{_YEAR}\b"),
     ]
@@ -255,8 +255,8 @@ def find_year(text: str, margin_text: str | None = None, max_year: int | None = 
     return None, None
 
 
-def find_venue(lines: list[str]) -> tuple[str | None, str | None]:
-    """Venue name and publication type from banner/footer lines of page 1."""
+def find_venue(lines: list[str], page_text: str | None = None) -> tuple[str | None, str | None]:
+    """Venue name and publication type from banner/footer lines of page 1 (``page_text``: its reading-order text)."""
     flat = "\n".join(lines)
     if re.search(r"doctor of philosophy|doctoral (thesis|dissertation)|ph\.?d\.? (thesis|dissertation)", flat, re.I):
         inst = re.search(r"awarding institution\s*:?\s*\n?\s*([^\n]+)", flat, re.I)
@@ -279,6 +279,12 @@ def find_venue(lines: list[str]) -> tuple[str | None, str | None]:
                      r"(?:,?\s*(?:vol(?:ume)?\.?|no\.|nomor|issue)\b.*)?$", s, re.I)
         if m and len(m.group(1)) > 8:
             return m.group(1).strip(" ,"), "journal"
+    # "Citation: Author A, Author B (2023) Title. PLoS ONE 18(1): e0271081." (PLOS, Frontiers, ...)
+    cite = re.search(r"\bcitation\s*:(.{0,600})", re.sub(r"\s+", " ", page_text or flat), re.I)
+    if cite:
+        m = re.search(r"\.\s+((?:[A-Z][\w&'-]*\.?\s+){0,7}?[A-Z][\w&'-]*\.?)\s+\d{1,4}\s*(?:\(\d+\))?\s*:", cite.group(1))
+        if m:
+            return m.group(1).strip(), "journal"
     m = _ARXIV_STAMP.search(flat)
     if m:
         return "arXiv", "preprint"
@@ -350,7 +356,7 @@ def extract_metadata(path: str | Path, max_pages: int = 8) -> PdfMetadata:
         md.sources["arxiv_id"] = "page_text"
 
     line_texts = [ln.text for ln in lines]
-    md.venue, md.pub_type = find_venue(line_texts)
+    md.venue, md.pub_type = find_venue(line_texts, page_texts[0])
     if md.venue:
         md.sources["venue"] = "page_text"
     elif (subj := (info.get("subject") or "").strip()) and len(subj) <= 60 and re.search(r"\b(19|20)\d{2}\b", subj):
@@ -358,9 +364,9 @@ def extract_metadata(path: str | Path, max_pages: int = 8) -> PdfMetadata:
 
     margin = "\n".join(ln.text for ln in lines if ln.y0 < height * 0.2 or ln.y0 > height * 0.8)
     year, how = find_year("\n".join(line_texts), margin)
-    if year:
+    if year and not (md.arxiv_id and how in ("dated_line", "accepted_date")):
         md.year, md.sources["year"] = year, f"page_text:{how}"
-    elif md.arxiv_id:
+    elif md.arxiv_id and re.match(r"\d{4}\.", md.arxiv_id):
         md.year, md.sources["year"] = 2000 + int(md.arxiv_id[:2]), "arxiv_id"
     elif re.search(r"tex", f"{info.get('creator', '')} {info.get('producer', '')}", re.I) and (
             cd := re.match(r"D:(\d{4})", info.get("creationDate") or "")):

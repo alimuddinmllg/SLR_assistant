@@ -54,7 +54,15 @@ _STOP = {"a", "an", "the", "of", "for", "in", "on", "with", "using", "via", "and
          "towards", "toward"}
 _PREFIX = re.compile(r"^\s*(an?\s+)?((systematic|scoping|literature|rapid)\s+)*(review|survey|overview|mapping)\s+(of|on)\s+",
                      re.I)
-_SPLIT = re.compile(r"\s*(?:,|;|\band\b|\bfor\b|\bin\b|\bon\b|\busing\b|\bwith\b|\bvia\b|\bof\b|\bby\b)\s*", re.I)
+_SPLIT = re.compile(r"\s*(?:,|;|:|\?|\(|\)|\band\b|\bfor\b|\bin\b|\bon\b|\busing\b|\bwith\b|\bvia\b|\bof\b|\bby\b"
+                    r"|\binto\b|\bbetween\b|\bversus\b|\bvs\.?|\bfrom\b|\bamong\b|\bacross\b)\s*", re.I)
+# chunks that name the review itself or are question words, not concepts
+_GENERIC = re.compile(r"^(an?\s+)?((systematic|scoping|literature|rapid|mapping|umbrella|narrative|critical)\s+)*"
+                      r"(review|survey|overview|mapping study|meta-?analysis|results?|evidence|decade|literature"
+                      r"|state of the art|humans?|controlled studies|studies)$", re.I)
+_QUESTION = re.compile(r"^(what|how|why|which)(\s+(far|much|many|well|often))?((\s+(is|are|do|does|can|we|it))*)"
+                       r"((\s+(a|an|the))*)\s*", re.I)
+_LEAD = re.compile(r"^(their|its|the|a|an|common|associated|comparative|current|existing|recent)\s+", re.I)
 
 
 def _clean_term(t: str) -> str | None:
@@ -69,7 +77,9 @@ def rule_blocks(topic: str) -> list[list[str]]:
     """Concept blocks without a model: split the topic at prepositions/conjunctions."""
     chunks = [c for c in (x.strip() for x in _SPLIT.split(_PREFIX.sub("", topic))) if c]
     chunks = [" ".join(w for w in c.split() if w.lower() not in _STOP) for c in chunks]
-    chunks = [c for c in chunks if c]
+    chunks = [_QUESTION.sub("", c).strip() for c in chunks]
+    chunks = [c for c in chunks if c and not _GENERIC.match(c) and not c.isdigit()]
+    chunks = [_LEAD.sub("", c) for c in chunks]
     if len(chunks) == 1 and len(chunks[0].split()) >= 2:  # "fake review detection" -> fake review AND detection
         words = chunks[0].split()
         chunks = [" ".join(words[:-1]), words[-1]]

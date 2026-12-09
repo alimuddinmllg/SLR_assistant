@@ -223,3 +223,14 @@ def test_snowball_backward_and_forward(store):
     import pytest as _p
     with _p.raises(ValueError):
         run_snowball(store, rid, "sideways", client=client())
+
+
+@respx.mock
+def test_http_spent_daily_budget_fails_fast():
+    sleeps = []
+    c = PoliteClient(min_interval={"x.org": 0}, sleep=sleeps.append, max_retries=4)
+    respx.get("https://x.org/d").mock(return_value=httpx.Response(
+        429, json={"error": "Rate limit exceeded", "message": "Insufficient budget. This request has no API key"}))
+    with pytest.raises(HttpError, match="OPENALEX_API_KEY"):
+        c.get("https://x.org/d")
+    assert sleeps == []

@@ -1,0 +1,276 @@
+{
+ "reviews": [
+  {
+   "review": "Abgaz_2023",
+   "review_title": "Decomposition of Monolith Applications Into Microservices Architectures: A Systematic Review",
+   "protocol_by": "rules",
+   "search_terms": [
+    [
+     "Decomposition"
+    ],
+    [
+     "Monolith Applications"
+    ],
+    [
+     "Microservices Architectures"
+    ]
+   ],
+   "n": 288,
+   "n_included": 11,
+   "auc": 0.6718,
+   "recall_at_10pct": 0.455,
+   "recall_at_20pct": 0.545,
+   "recall_at_50pct": 0.727,
+   "wss_at_95": 0.026,
+   "screened_for_95pct_recall": 266,
+   "suggestions": {
+    "include": 42,
+    "exclude": 58,
+    "unclear": 188
+   },
+   "included_suggested_include": 6,
+   "included_suggested_unclear": 2,
+   "included_suggested_exclude": 3,
+   "suggestion_recall": 0.727,
+   "workload_cut": 0.201
+  },
+  {
+   "review": "Lewowski_2021",
+   "review_title": "How far are we from reproducible research on code smell detection? A systematic literature review",
+   "protocol_by": "rules",
+   "search_terms": [
+    [
+     "reproducible research"
+    ],
+    [
+     "code smell detection"
+    ]
+   ],
+   "n": 329,
+   "n_included": 9,
+   "auc": 0.9226,
+   "recall_at_10pct": 0.667,
+   "recall_at_20pct": 0.778,
+   "recall_at_50pct": 1.0,
+   "wss_at_95": 0.692,
+   "screened_for_95pct_recall": 85,
+   "suggestions": {
+    "include": 32,
+    "exclude": 102,
+    "unclear": 195
+   },
+   "included_suggested_include": 6,
+   "included_suggested_unclear": 3,
+   "included_suggested_exclude": 0,
+   "suggestion_recall": 1.0,
+   "workload_cut": 0.31
+  },
+  {
+   "review": "Zakeri-Nasrabadi_2023a",
+   "review_title": "A Systematic Literature Review on the Code Smells Datasets and Validation Mechanisms",
+   "protocol_by": "rules",
+   "search_terms": [
+    [
+     "Code Smells Datasets"
+    ],
+    [
+     "Validation Mechanisms"
+    ]
+   ],
+   "n": 627,
+   "n_included": 9,
+   "auc": 0.9154,
+   "recall_at_10pct": 0.667,
+   "recall_at_20pct": 0.889,
+   "recall_at_50pct": 1.0,
+   "wss_at_95": 0.606,
+   "screened_for_95pct_recall": 216,
+   "suggestions": {
+    "include": 48,
+    "exclude": 264,
+    "unclear": 314
+   },
+   "included_suggested_include": 5,
+   "included_suggested_unclear": 4,
+   "included_suggested_exclude": 0,
+   "suggestion_recall": 1.0,
+   "workload_cut": 0.421
+  },
+  {
+   "review": "Adamo_2021",
+   "review_title": "What is a process model composed of?",
+   "protocol_by": "rules",
+   "search_terms": [
+    [
+     "process model"
+    ],
+    [
+     "composed"
+    ]
+   ],
+   "n": 1151,
+   "n_included": 16,
+   "auc": 0.6869,
+   "recall_at_10pct": 0.188,
+   "recall_at_20pct": 0.25,
+   "recall_at_50pct": 0.812,
+   "wss_at_95": 0.308,
+   "screened_for_95pct_recall": 739,
+   "suggestions": {
+    "include": 126,
+    "exclude": 234,
+    "unclear": 791
+   },
+   "included_suggested_include": 3,
+   "included_suggested_unclear": 13,
+   "included_suggested_exclude": 0,
+   "suggestion_recall": 1.0,
+   "workload_cut": 0.203
+  },
+  {
+   "review": "Dornauer_2023",
+   "review_title": "Energy-Saving Strategies for Mobile Web Apps and their Measurement: Results from a Decade of Research",
+   "protocol_by": "rules",
+   "search_terms": [
+    [
+     "Energy-Saving Strategies"
+    ],
+    [
+     "Mobile Web Apps"
+    ],
+    [
+     "Measurement"
+    ]
+   ],
+   "n": 259,
+   "n_included": 5,
+   "auc": 0.9386,
+   "recall_at_10pct": 0.6,
+   "recall_at_20pct": 1.0,
+   "recall_at_50pct": 1.0,
+   "wss_at_95": 0.807,
+   "screened_for_95pct_recall": 37,
+   "suggestions": {
+    "include": 35,
+    "exclude": 94,
+    "unclear": 130
+   },
+   "included_suggested_include": 4,
+   "included_suggested_unclear": 1,
+   "included_suggested_exclude": 0,
+   "suggestion_recall": 1.0,
+   "workload_cut": 0.363
+  },
+  {
+   "review": "Appenzeller-Herzog_2019",
+   "review_title": "Comparative effectiveness of common therapies for Wilson disease: A systematic review and meta‐analysis of controlled studies",
+   "protocol_by": "rules",
+   "search_terms": [
+    [
+     "effectiveness"
+    ],
+    [
+     "therapies"
+    ],
+    [
+     "Wilson disease"
+    ]
+   ],
+   "n": 582,
+   "n_included": 8,
+   "auc": 0.707,
+   "recall_at_10pct": 0.375,
+   "recall_at_20pct": 0.625,
+   "recall_at_50pct": 0.75,
+   "wss_at_95": 0.043,
+   "screened_for_95pct_recall": 528,
+   "suggestions": {
+    "include": 7,
+    "exclude": 279,
+    "unclear": 292
+   },
+   "included_suggested_include": 0,
+   "included_suggested_unclear": 6,
+   "included_suggested_exclude": 2,
+   "suggestion_recall": 0.75,
+   "workload_cut": 0.479
+  },
+  {
+   "review": "Donners_2021",
+   "review_title": "Pharmacokinetics and Associated Efficacy of Emicizumab in Humans: A Systematic Review",
+   "protocol_by": "rules",
+   "search_terms": [
+    [
+     "Pharmacokinetics"
+    ],
+    [
+     "Efficacy"
+    ],
+    [
+     "Emicizumab"
+    ]
+   ],
+   "n": 119,
+   "n_included": 14,
+   "auc": 0.6486,
+   "recall_at_10pct": 0.214,
+   "recall_at_20pct": 0.286,
+   "recall_at_50pct": 0.714,
+   "wss_at_95": 0.059,
+   "screened_for_95pct_recall": 106,
+   "suggestions": {
+    "include": 15,
+    "exclude": 11,
+    "unclear": 88
+   },
+   "included_suggested_include": 3,
+   "included_suggested_unclear": 11,
+   "included_suggested_exclude": 0,
+   "suggestion_recall": 1.0,
+   "workload_cut": 0.092
+  },
+  {
+   "review": "van_de_Schoot_2025",
+   "review_title": "The hunt for the last relevant paper: blending the best of humans and AI",
+   "protocol_by": "rules",
+   "search_terms": [
+    [
+     "hunt"
+    ],
+    [
+     "last relevant paper"
+    ],
+    [
+     "blending best"
+    ]
+   ],
+   "n": 6947,
+   "n_included": 100,
+   "auc": 0.4371,
+   "recall_at_10pct": 0.05,
+   "recall_at_20pct": 0.16,
+   "recall_at_50pct": 0.39,
+   "wss_at_95": 0.018,
+   "screened_for_95pct_recall": 6473,
+   "suggestions": {
+    "include": 114,
+    "exclude": 4035,
+    "unclear": 2788
+   },
+   "included_suggested_include": 1,
+   "included_suggested_unclear": 29,
+   "included_suggested_exclude": 70,
+   "suggestion_recall": 0.3,
+   "workload_cut": 0.581
+  }
+ ],
+ "mean": {
+  "auc": 0.741,
+  "wss_at_95": 0.32,
+  "recall_at_10pct": 0.402,
+  "recall_at_20pct": 0.567,
+  "recall_at_50pct": 0.799,
+  "suggestion_recall": 0.847,
+  "workload_cut": 0.331
+ }
+}

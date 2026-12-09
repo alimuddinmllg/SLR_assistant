@@ -18,9 +18,25 @@ from .ranking import ranked
 
 def suggest(store: Store, stage: str = ScreeningStage.TITLE_ABSTRACT.value, include_at: float = 0.5,
             exclude_below: float = 0.12) -> dict[str, int]:
+    """Machine suggestions, tuned so that wrongly suggesting 'exclude' is rare.
+
+    include  best relevance >= include_at and no exclusion-criterion flag;
+    exclude  best relevance < exclude_below, the title/abstract misses every term of at least one
+             concept block (it would not match the Boolean query), and an abstract was available;
+    unclear  everything else, including exclusion-criterion flags on otherwise relevant records.
+    Benchmarked on SYNERGY+ (`slr bench screening`).
+    """
+    from .protocol import current_protocol
+    from .text import tokens
+
     ScreeningStage(stage)
     counts = {"include": 0, "exclude": 0, "unclear": 0}
-    reports = store.query("SELECT id FROM report")
+    try:
+        blocks = [set(tokens(" ".join(b))) for b in current_protocol(store).search_terms]
+    except Exception:  # no protocol yet
+        blocks = []
+    blocks = [b for b in blocks if b]
+    reports = store.query("SELECT id, title, abstract FROM report")
     for r in reports:
         rel = store.query("SELECT score, reasons FROM rank_score WHERE report_id=? AND dimension='relevance'", (r["id"],))
         if not rel:
@@ -28,12 +44,13 @@ def suggest(store: Store, stage: str = ScreeningStage.TITLE_ABSTRACT.value, incl
         best = max(x["score"] for x in rel)
         reasons = [s for x in rel for s in (x["reasons"] or [])]
         excl = [s for s in reasons if s.startswith("may meet exclusion")]
-        if excl and best < include_at:
-            d, why = Decision.EXCLUDE, excl[0]
-        elif best >= include_at and not excl:
+        doc = set(tokens(f"{r['title']} {r.get('abstract') or ''}"))
+        missed = [i for i, b in enumerate(blocks) if not (b & doc)]
+        if best >= include_at and not excl:
             d, why = Decision.INCLUDE, f"relevance {best:.2f}"
-        elif best < exclude_below:
-            d, why = Decision.EXCLUDE, f"relevance {best:.2f} below {exclude_below}"
+        elif best < exclude_below and r.get("abstract") and (missed or not blocks):
+            d, why = Decision.EXCLUDE, f"relevance {best:.2f} below {exclude_below}" + (
+                f"; no term of concept block {missed[0] + 1}" if missed else "")
         else:
             d, why = Decision.UNCLEAR, f"relevance {best:.2f}" + (f"; {excl[0]}" if excl else "")
         store.execute("DELETE FROM screening WHERE report_id=? AND stage=? AND reviewer='auto'", (r["id"], stage))
