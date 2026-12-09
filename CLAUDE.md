@@ -1,0 +1,92 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Commands
+
+```powershell
+# Install (editable + dev deps)
+pip install -e ".[dev]"
+
+# Run all tests (~25 s)
+pytest
+
+# Run a single test file
+pytest tests/test_protocol_db.py -v
+
+# Run a single test by name
+pytest tests/test_cli_e2e.py -k "test_full_workflow" -v
+
+# Run live API tests (requires internet)
+pytest -m live
+
+# Lint
+ruff check src tests
+
+# Type-check
+mypy src
+
+# Run the demo (writes to demo_out/)
+python examples\demo.py demo_out
+```
+
+Environment variables that affect behaviour:
+
+| Var | Purpose |
+|---|---|
+| `SLR_DB` | Default database path (overridden by `--db`; default `review.slr.sqlite`) |
+| `SLR_LLM_MODEL` | Ollama model name (default `qwen3:8b`) |
+| `OLLAMA_HOST` | Ollama base URL (default `http://127.0.0.1:11434`) |
+| `OPENALEX_API_KEY` | OpenAlex API key (~10× daily budget; free at openalex.org) |
+| `S2_API_KEY` | Semantic Scholar API key |
+| `SLR_CONTACT_EMAIL` | Polite-pool email added to API requests (never logged) |
+| `PYTHONUTF8` | Set to `1` on Windows to avoid encoding errors for ± symbols |
+
+## Architecture
+
+### Data model and persistence (`db.py`, `models.py`)
+
+Each review lives in a single SQLite file (`*.slr.sqlite`). The `Store` class wraps all SQL access and appends every change to an `audit_log` table. The hierarchy is **Record → Report → Study**: raw search hits are records, deduplicated publications are reports, and merged preprint+journal pairs are studies. Every schema change requires bumping `SCHEMA_VERSION`.
+
+`models.py` is the shared vocabulary module — all enums (`EvidenceStatus`, `Decision`, `Rating`, `GapStatus`, `Comparability`) and Pydantic models (`Protocol`, `ResultPassport`, `GapClaim`) live there so the CLI, store, and exporters agree on exact string values.
+
+### Pipeline flow
+
+The stages run in this order; each writes to the SQLite store:
+
+1. **Protocol** (`protocol.py`) — versioned `Protocol` object, freeze for formal mode, logged deviations
+2. **Search terms** (`terms/`) — variant generation, thesaurus lookup, vocabulary mining from papers, live OpenAlex validation, PRESS lint, PRISMA-S report
+3. **Search** (`search/connectors.py`, `search/run.py`) — OpenAlex, Semantic Scholar, arXiv, RIS/BibTeX import, snowballing; exact query strings are logged verbatim
+4. **Dedup** (`dedup.py`) — DOI/arXiv auto-merge, fuzzy title candidates queued for human review
+5. **Rank** (`ranking.py`) — five dimensions (relevance per RQ, recency, novelty, evidence strength, project potential), no combined score
+6. **Screen** (`screening.py`) — machine suggestions + human decisions stored separately; Cohen's kappa via `kappa()`
+7. **Ingest / PDF parse** (`ingest.py`, `pdf/parser.py`) — SHA-256-cached, section detection, table extraction, hidden-text and injection-pattern flagging
+8. **Extract** (`extract/pipeline.py`) — table metrics + text metrics → `evidence` table; every entry is re-verified at its locator before export
+9. **LLM extraction** (`llm/`) — optional Ollama backend; model returns JSON only; application verifies every quoted snippet before accepting it
+10. **Evidence Registry** (`registry.py`) — `add_evidence`, `verify_evidence`, `confirm_evidence`, `correct_evidence`; staleness propagates to all dependent claims/gaps/appraisals via the `dependency` table
+11. **Appraisal** (`appraisal.py`) — 12-aspect REFORMS-based checklist defined in `models.APPRAISAL_ASPECTS`
+12. **Compare / Gaps / Claims** (`compare.py`, `gaps.py`, `claims.py`) — comparability blocks, gap cards (PICO-style), synthesis claims with `[E…]` locators
+13. **Gate** (`gate.py`) — 8 submission-ready checks; never blocks a draft export, only withholds the "submission-ready" label
+14. **Export** (`export/`) — Jinja2 HTML report, CSV matrix, BibTeX, PRISMA 2020 SVG flow, PRISMA-S search log, AI-use statement, open-data bundle
+
+### Evidence integrity invariant
+
+An evidence entry is only included in a final export if its `status` is `auto_verified` or `human_confirmed`. The verifier re-locates the value and snippet at the stored page/table/row/col coordinates; a mismatch (including a document SHA-256 change) sets status to `stale`. The `dependency` table prevents auto-delete of any evidence cited by a claim, gap card, or human appraisal.
+
+### Formal vs Exploration mode
+
+`Mode.FORMAL` enforces that a protocol is frozen before any `slr search` command runs, and that any subsequent protocol change is recorded as a deviation. `Mode.EXPLORATION` allows free iteration. Gate checks only issue a "submission-ready" verdict in formal mode with a registered protocol.
+
+### Search term expansion (`terms/`)
+
+Concept blocks are OR-within / AND-between. `slr terms expand` runs in order: (1) spelling/compound/acronym variants, (2) thesaurus (`terms/thesaurus.json`), (3) vocabulary mining from known+related papers, (4) optional Ollama proposals, (5) live OpenAlex validation of each candidate. Only terms that add on-topic records within budget are accepted. The full decision log is written by `slr terms report` for the PRISMA-S appendix.
+
+### CLI structure (`cli.py`)
+
+Built with Typer. Sub-commands are grouped into sub-typers (`protocol`, `terms`, `screen`, `evidence`, `gap`, `claim`, `gate`, `export`). The database path comes from `--db` or `SLR_DB`; the `store()` helper reads whichever is set.
+
+### Testing
+
+`tests/conftest.py` defines session-scoped `pdfs` fixture (synthetic PDFs generated by `tests/pdfgen.py` using ReportLab) and a function-scoped `store` fixture with a pre-loaded protocol. Live API tests are marked `@pytest.mark.live` and excluded from the default run. HTTP calls to OpenAlex/S2/arXiv are mocked with `respx` in non-live tests.
+
+Gate thresholds (kappa ≥ 0.6, recall ≥ 0.95, ≥ 3 sources, search freshness 90 days) are stored in the `meta` table under `gate_config` and can be changed per-review without editing code.
