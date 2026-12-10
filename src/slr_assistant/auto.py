@@ -144,7 +144,7 @@ def next_steps_markdown(todo: dict[str, Any], review: str = "") -> str:
 
 
 def run_auto(store: Store, topic: str, *, backend: Any = None, client: Any = None, pdf_dir: str | Path,
-             out_dir: str | Path, max_per_source: int = 100, max_papers: int = 60, expand_terms: bool = True, semantic: bool = True,
+             out_dir: str | Path, max_per_source: int = 100, max_papers: int = 60, expand_terms: bool = True, semantic: bool = True, search: bool = True,
              year_from: int | None = None, year_to: int | None = None, llm_extract: bool = False,
              log: Log = lambda s: None) -> dict[str, Any]:
     from .agenda import build_agenda
@@ -156,9 +156,17 @@ def run_auto(store: Store, topic: str, *, backend: Any = None, client: Any = Non
     from .topic import run_topic
 
     client = client or PoliteClient(min_interval={"arxiv.org": 3.0})
-    log("step 1 of 7: protocol, search terms, search, dedup, ranking")
-    res = run_topic(store, topic, backend=backend, client=client, expand_terms=expand_terms,
-                    max_per_source=max_per_source, year_from=year_from, year_to=year_to, semantic=semantic, log=log)
+    if search or not store.scalar("SELECT count(*) FROM report"):
+        log("step 1 of 7: protocol, search terms, search, dedup, ranking")
+        res = run_topic(store, topic, backend=backend, client=client, expand_terms=expand_terms,
+                        max_per_source=max_per_source, year_from=year_from, year_to=year_to, semantic=semantic, log=log)
+    else:  # finish a review that was already searched: keep its records and protocol
+        from . import ranking as R
+        from . import screening as S
+
+        log(f"step 1 of 7: using the {store.scalar('SELECT count(*) FROM report')} records already found; re-ranking")
+        R.rank_all(store)
+        res = {"topic": topic, "searched": False, "screening_suggestions": S.suggest(store)}
     out: dict[str, Any] = {"topic": res, "model": getattr(backend, "name", None)}
     log("step 2 of 7: screening suggestions" + (" (rules, then the local model for unclear records)" if backend else ""))
     out["screening"] = {"rules": res.get("screening_suggestions")}

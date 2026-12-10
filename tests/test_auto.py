@@ -91,3 +91,29 @@ def test_auto_cli(tmp_path, pdfs, monkeypatch) -> None:
     assert r.exit_code == 0, r.output
     assert "still_to_check" in json.loads(r.stdout[r.stdout.index("{"):])
     assert (tmp_path / "fn_export" / "next_steps.md").exists()
+
+
+@respx.mock
+def test_finish_existing_review_without_searching(tmp_path, pdfs) -> None:
+    from fastapi.testclient import TestClient
+
+    from slr_assistant.web.app import create_app
+
+    _mock_sources()
+    _mock_pdfs(pdfs)
+    s = Store(tmp_path / "old.slr.sqlite")
+    from slr_assistant.topic import run_topic
+
+    run_topic(s, "prompt injection detection in PDF documents", client=PoliteClient(sleep=lambda x: None),
+              expand_terms=False, semantic=False)
+    n = s.scalar("SELECT count(*) FROM record")
+    s.close()
+    web = create_app(tmp_path, run_jobs_inline=True, backend_factory=lambda: None,
+                     client_factory=lambda: PoliteClient(sleep=lambda x: None))
+    c = TestClient(web, headers={"host": "127.0.0.1"})
+    assert "Finish the whole review" in c.get("/r/old").text
+    r = c.post("/r/old/auto", data={"max_papers": "5"})
+    assert r.status_code == 200 and "already found" in r.text
+    s = Store(tmp_path / "old.slr.sqlite")
+    assert s.scalar("SELECT count(*) FROM record") == n  # no new search
+    assert (tmp_path / "old_export" / "next_steps.md").exists()

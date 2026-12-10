@@ -777,11 +777,13 @@ def web(workspace: Path = typer.Option(Path("."), help="Folder holding the revie
 
 
 @app.command()
-def auto(text: str = typer.Argument(..., help="The review topic in plain words, e.g. \"fake news health detection\""),
+def auto(text: str = typer.Argument("", help="The review topic in plain words, e.g. \"fake news health detection\""),
          llm: bool = typer.Option(True, "--llm/--no-llm", help="Use the local model (Strata, else Ollama) when it runs."),
          max_results: int = typer.Option(100, "--max", help="Most records per source."),
          papers: int = typer.Option(60, "--papers", help="Most open-access papers to download and read."),
          expand_terms: bool = typer.Option(True, "--expand/--no-expand"),
+         search: bool = typer.Option(True, "--search/--no-search",
+                                     help="--no-search finishes an existing review without searching again."),
          year_from: Optional[int] = None, year_to: Optional[int] = None,
          pdf_dir: Optional[Path] = typer.Option(None, help="Default: <db name>_pdfs"),
          out_dir: Optional[Path] = typer.Option(None, help="Default: <db name>_export")) -> None:
@@ -790,8 +792,10 @@ def auto(text: str = typer.Argument(..., help="The review topic in plain words, 
     from .auto import run_auto
 
     s = store()
+    if search and not text.strip():
+        fail("type a topic, or use --no-search to finish an existing review")
     base = str(s.path).replace(".slr.sqlite", "")
-    res = run_auto(s, text, backend=_llm_backend(llm), pdf_dir=pdf_dir or Path(base + "_pdfs"),
+    res = run_auto(s, text, search=search, backend=_llm_backend(llm), pdf_dir=pdf_dir or Path(base + "_pdfs"),
                    out_dir=out_dir or Path(base + "_export"), max_per_source=max_results, max_papers=papers,
                    expand_terms=expand_terms, year_from=year_from, year_to=year_to,
                    log=lambda m: typer.echo(m, err=True))

@@ -195,7 +195,8 @@ def _job_auto(ws: Workspace, job: Job, topic: str, opts: dict[str, Any],
         job.result = run_auto(s, topic, backend=backend, client=client_factory(), pdf_dir=ws.pdf_dir(job.review),
                               out_dir=ws.export_dir(job.review), max_per_source=int(opts.get("max", 100)),
                               max_papers=int(opts.get("max_papers", 60)), expand_terms=opts.get("expand", True),
-                              year_from=opts.get("year_from"), year_to=opts.get("year_to"), log=job.write)
+                              year_from=opts.get("year_from"), year_to=opts.get("year_to"),
+                              search=opts.get("search", True), log=job.write)
     finally:
         s.close()
 
@@ -638,6 +639,13 @@ def create_app(workspace: str | Path = ".", backend_factory: Callable[[], Any] |
         ws.db_path(name)
         job = Job("fetch-pdfs", name)
         start(job, _job_fetch, max(1, min(limit, 50)))
+        return RedirectResponse(f"/jobs/{job.id}", status_code=303)
+
+    @app.post("/r/{name}/auto")
+    def finish_review(name: str, max_papers: int = Form(60)) -> RedirectResponse:
+        ws.db_path(name)
+        job = Job("auto", name)
+        start(job, _job_auto, "", {"llm": True, "search": False, "max_papers": max(5, min(max_papers, 300))})
         return RedirectResponse(f"/jobs/{job.id}", status_code=303)
 
     @app.post("/r/{name}/gaps/suggest")
