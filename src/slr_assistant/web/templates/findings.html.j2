@@ -90,6 +90,7 @@
 {% if it.evaluation_plan %}<p><b>Evaluation:</b> {{ it.evaluation_plan }}</p>{% endif %}
 {% if it.datasets or it.datasets_to_check %}<p><b>Datasets:</b> {{ it.datasets|join(', ') or 'none named in the read papers' }}{% if it.datasets_to_check %} <span class="muted">· suggested by the model, not found in the read papers (check they exist): {{ it.datasets_to_check|join(', ') }}</span>{% endif %}</p>{% endif %}
 {% if it.risks %}<p style="margin-bottom:2px"><b>Risks:</b></p><ul class="cq">{% for r in it.risks %}<li>{{ r }}</li>{% endfor %}</ul>{% endif %}
+<form method="post" action="/r/{{ name }}/direction/{{ it.rank }}/paper" style="margin:6px 0"><button class="btn primary" type="submit">Write paper draft for this direction</button> <span class="muted">introduction, related work and gap written only from checked quotes of the downloaded papers; method, experiments and results left for you</span></form>
 <p><b>Candidate journals:</b> {% for v in it.venues %}<a href="{{ v.check }}" target="_blank" rel="noopener">{{ v.name }}</a> <span class="muted">({{ v.why }})</span>{{ '; ' if not loop.last }}{% endfor %} <span class="muted">· links open SCImago to check the quartile</span></p></div>
 </details>{% endfor %}
 {% if agenda.review_venues %}<p class="small"><b>Where to publish the review itself:</b> {% for v in agenda.review_venues %}{{ v.name }}{{ '; ' if not loop.last }}{% endfor %} <span class="muted">(check quartile)</span></p>{% endif %}

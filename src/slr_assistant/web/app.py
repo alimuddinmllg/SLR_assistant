@@ -218,6 +218,21 @@ def _job_paper(ws: Workspace, job: Job, backend_factory: Callable[[], Any], clie
         s.close()
 
 
+def _job_direction(ws: Workspace, job: Job, n: int, backend_factory: Callable[[], Any],
+                   client_factory: Callable[[], Any]) -> None:
+    from ..direction_paper import write_direction_paper
+
+    s = Store(ws.db_path(job.review))
+    try:
+        backend = backend_factory()
+        job.write("local model: " + backend.name if backend else
+                  "no local model running: the draft will hold only the plan and placeholders")
+        job.result = write_direction_paper(s, ws.export_dir(job.review), n, backend, log=job.write)
+        job.write("done: download the draft below")
+    finally:
+        s.close()
+
+
 def _job_pdfs(ws: Workspace, job: Job, topic: str | None, files: list[Path], opts: dict[str, Any],
               backend_factory: Callable[[], Any], client_factory: Callable[[], Any]) -> None:
     from .. import appraisal as A
@@ -572,7 +587,8 @@ def create_app(workspace: str | Path = ".", backend_factory: Callable[[], Any] |
     @app.get("/r/{name}/files/{fname}")
     def export_file(name: str, fname: str) -> Response:
         ws.db_path(name)  # validates the name
-        if fname not in EXPORT_FILES:
+        if fname not in EXPORT_FILES and not re.fullmatch(r"direction\d{1,2}_(draft\.(docx|md|tex|bib)|evidence_sheet\.csv)",
+                                                          fname):
             raise HTTPException(404, "not an export file")
         p = ws.export_dir(name) / fname
         if not p.exists():
@@ -691,6 +707,16 @@ def create_app(workspace: str | Path = ".", backend_factory: Callable[[], Any] |
         ws.db_path(name)
         job = Job("paper", name)
         start(job, _job_paper)
+        return RedirectResponse(f"/jobs/{job.id}", status_code=303)
+
+    @app.post("/r/{name}/direction/{n}/paper")
+    def direction_paper(name: str, n: int) -> RedirectResponse:
+        ws.db_path(name)
+        if not 1 <= n <= 50:
+            raise HTTPException(404, "no such direction")
+        job = Job("direction-paper", name)
+        job.result = {"direction": n}
+        start(job, _job_direction, n)
         return RedirectResponse(f"/jobs/{job.id}", status_code=303)
 
     @app.post("/r/{name}/gaps/suggest")

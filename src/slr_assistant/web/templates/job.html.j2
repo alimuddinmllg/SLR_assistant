@@ -1,7 +1,7 @@
 {% extends "base.html.j2" %}
 {% block title %}{{ job.kind }} · {{ job.review }}{% endblock %}
 {% block main %}
-{% set titles = {"topic": "Search from topic", "auto": "Whole review from topic", "paper": "Writing the SLR paper draft", "fetch-pdfs": "Fetching open-access PDFs", "find-gaps": "Finding research gaps"} %}
+{% set titles = {"topic": "Search from topic", "auto": "Whole review from topic", "paper": "Writing the SLR paper draft", "direction-paper": "Writing a research paper draft", "fetch-pdfs": "Fetching open-access PDFs", "find-gaps": "Finding research gaps"} %}
 <h1>{{ titles.get(job.kind, "Reading PDFs") }}: {{ job.review }}</h1>
 <p id="status" class="d-{{ 'include' if job.status == 'done' else ('exclude' if job.status == 'failed' else 'unclear') }}">{{ job.status }}</p>
 <pre class="log" id="log">{{ job.log | join("\n") }}</pre>
@@ -12,6 +12,12 @@
   <a class="btn" href="/r/{{ job.review }}/files/paper_draft.bib">BibTeX</a>
   <a class="btn" href="/r/{{ job.review }}/files/paper_evidence_sheet.csv">Evidence sheet</a>
   <a class="btn" href="/r/{{ job.review }}/files/missing_papers.md">Papers to find by hand</a>
+  {% elif job.kind == "direction-paper" %}{% set d = "direction" ~ (job.result.direction if job.result else 1) %}<a class="btn primary" href="/r/{{ job.review }}/files/{{ d }}_draft.docx">Word draft</a>
+  <a class="btn" href="/r/{{ job.review }}/files/{{ d }}_draft.md">Markdown</a>
+  <a class="btn" href="/r/{{ job.review }}/files/{{ d }}_draft.tex">LaTeX</a>
+  <a class="btn" href="/r/{{ job.review }}/files/{{ d }}_draft.bib">BibTeX</a>
+  <a class="btn" href="/r/{{ job.review }}/files/{{ d }}_evidence_sheet.csv">Evidence sheet</a>
+  <a class="btn" href="/r/{{ job.review }}/findings#agenda">Back to the agenda</a>
   {% elif job.kind == "auto" %}<a class="btn primary" href="/r/{{ job.review }}/findings#agenda">See the research agenda</a>
   <a class="btn" href="/r/{{ job.review }}/report">Report</a>
   <a class="btn" href="/r/{{ job.review }}/screen">Check the screening</a>

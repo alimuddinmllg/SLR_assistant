@@ -105,3 +105,59 @@ def test_checker_reads_quotes_that_lost_their_spaces(store) -> None:
     c._status[1] = "auto_verified"
     quote = {1: {"snippet": "Existingdetectionmethodsonlydetectthepresenceofinjectionandrefusetorespond", "value": None}}
     assert c.check("Existing detection methods only detect the presence of injection.", [1], quote)[0] == "ok"
+
+
+def test_direction_paper_cites_only_checked_quotes(loaded, tmp_path) -> None:
+    from slr_assistant.agenda import build_agenda, current_agenda
+    from slr_assistant.direction_paper import write_direction_paper
+    from slr_assistant.gaps import suggest_gaps
+
+    s = loaded["store"]
+    suggest_gaps(s)
+    build_agenda(s, None)
+    assert (current_agenda(s) or {}).get("items")
+    res = write_direction_paper(s, tmp_path, 1, StaticBackend(_writer, name="static"))
+    assert res["sentences_kept"] >= 1 and res["sentences_removed"] >= 2
+    md = (tmp_path / "direction1_draft.md").read_text(encoding="utf-8")
+    assert "cites nothing real" not in md and "## 2. Related work" in md
+    assert "[PLAN, from the research agenda" in md and "## 6. Results" in md
+    assert re.search(r"\([A-Za-z].*?, 20\d\d\)\.", md)
+    tex = (tmp_path / "direction1_draft.tex").read_text(encoding="utf-8")
+    assert r"\bibliography{direction1_draft}" in tex
+    bib = (tmp_path / "direction1_draft.bib").read_text(encoding="utf-8")
+    assert all(k in bib for k in re.findall(r"\\citep\{([^},]+)", tex))
+    rows = list(csv.DictReader(io.StringIO((tmp_path / "direction1_evidence_sheet.csv").read_text(encoding="utf-8"))))
+    assert all(r["quote"] and r["page"] for r in rows if r["status"] == "ok")
+
+
+def test_direction_paper_needs_an_agenda(store, tmp_path) -> None:
+    import pytest
+
+    from slr_assistant.direction_paper import write_direction_paper
+
+    with pytest.raises(ValueError, match="research agenda"):
+        write_direction_paper(store, tmp_path, 1, None)
+
+
+def test_web_direction_paper_button(loaded, tmp_path) -> None:
+    import sqlite3
+
+    from fastapi.testclient import TestClient
+
+    from slr_assistant.agenda import build_agenda
+    from slr_assistant.gaps import suggest_gaps
+    from slr_assistant.web.app import create_app
+
+    suggest_gaps(loaded["store"])
+    build_agenda(loaded["store"], None)
+    dst = sqlite3.connect(tmp_path / "pi.slr.sqlite")
+    loaded["store"].conn.backup(dst)
+    dst.close()
+    web = create_app(tmp_path, run_jobs_inline=True, backend_factory=lambda: StaticBackend(_writer, name="static"))
+    c = TestClient(web, headers={"host": "127.0.0.1"})
+    assert "Write paper draft for this direction" in c.get("/r/pi/findings").text
+    r = c.post("/r/pi/direction/1/paper")
+    assert r.status_code == 200 and "direction1_draft.docx" in r.text, r.text[-1500:]
+    assert c.get("/r/pi/files/direction1_draft.docx").status_code == 200
+    assert c.get("/r/pi/files/direction1_evidence_sheet.csv").status_code == 200
+    assert c.get("/r/pi/files/direction1_other.txt").status_code == 404

@@ -390,8 +390,9 @@ def _end(text: str, cite: str = "") -> str:
 def markdown(paper: dict[str, Any]) -> str:
     out = [f"# {paper['title']}", "",
            f"*Draft built {paper['built']} with {paper['model'] or 'no model (facts only)'}. Every sentence about the "
-           "literature cites verified quotes (see paper_evidence_sheet.csv). [CHECK] marks a sentence whose numbers or "
-           "wording are not clearly in its quotes. Results of your own experiments do not belong in this review.*", "",
+           f"literature cites verified quotes (see {paper.get('sheet', 'paper_evidence_sheet.csv')}). [CHECK] marks a sentence whose numbers or "
+           "wording are not clearly in its quotes. " + paper.get("note", "Results of your own experiments do not belong "
+                                                                 "in this review.") + "*", "",
            "## Abstract", "", paper["abstract"], ""]
     for s in paper["sections"]:
         out.append("#" * (s["level"] + 1) + " " + s["title"])
@@ -453,7 +454,7 @@ def latex(paper: dict[str, Any]) -> str:
                 parts.append(rf"\check{{{t}}}" if x["status"] == "check" else t)
             if parts:
                 lines += [" ".join(parts), ""]
-    lines += [r"\bibliographystyle{apalike}", r"\bibliography{paper_draft}", r"\end{document}"]
+    lines += [r"\bibliographystyle{apalike}", rf"\bibliography{{{paper.get('bibname', 'paper_draft')}}}", r"\end{document}"]
     return "\n".join(lines) + "\n"
 
 

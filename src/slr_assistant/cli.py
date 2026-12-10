@@ -661,6 +661,24 @@ def paper_cmd(llm: bool = typer.Option(True, "--llm/--no-llm", help="Use the loc
                     log=lambda m: typer.echo(m, err=True)))
 
 
+@app.command("direction-paper")
+def direction_paper_cmd(n: int = typer.Argument(1, help="Direction number in the research agenda (1 = top)."),
+                        llm: bool = typer.Option(True, "--llm/--no-llm", help="Use the local model (Strata, else Ollama)."),
+                        out_dir: Optional[Path] = typer.Option(None, help="Default: <db name>_export")) -> None:
+    """Starting draft of a research paper for one research-agenda direction: introduction, related work and gap
+    written only from verified quotes of the downloaded papers; plan, method, experiments and results left for you."""
+    from .direction_paper import write_direction_paper
+
+    s = store()
+    try:
+        res = write_direction_paper(s, out_dir or Path(str(s.path).replace(".slr.sqlite", "") + "_export"), n,
+                                    _llm_backend(llm), log=lambda m: typer.echo(m, err=True))
+    except ValueError as e:
+        typer.echo(str(e), err=True)
+        raise typer.Exit(1) from None
+    out(res)
+
+
 @app.command("missing-papers")
 def missing_cmd(out_dir: Optional[Path] = typer.Option(None, help="Default: <db name>_export")) -> None:
     """List the relevant papers with no open full text (title, authors, year, venue, DOI, link)."""
