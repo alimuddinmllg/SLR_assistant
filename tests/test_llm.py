@@ -110,6 +110,19 @@ def test_make_backend_prefers_strata_then_falls_back_to_ollama(monkeypatch):
     assert isinstance(make_backend(), OllamaBackend)
     strata.mock(side_effect=httpx.ConnectError("refused"))
     notes = []
-    assert isinstance(make_backend(log=notes.append), OllamaBackend) and "not running" in notes[0]
+    assert isinstance(make_backend(log=notes.append), OllamaBackend) and "is not running" in notes[0]
     monkeypatch.setenv("SLR_LLM_BACKEND", "ollama")
     assert isinstance(make_backend(), OllamaBackend)
+
+
+def test_strata_url_from_its_ready_file_and_key_hint(tmp_path, monkeypatch):
+    from slr_assistant.llm.backend import OpenAICompatBackend
+
+    rt = tmp_path / "Strata" / "runtime"
+    rt.mkdir(parents=True)
+    (rt / "app-1-x.ready.json").write_text(json.dumps({"api_state": "ready", "api_url": "http://127.0.0.1:18500"}))
+    monkeypatch.setenv("LOCALAPPDATA", str(tmp_path))
+    with respx.mock:
+        respx.get("http://127.0.0.1:18500/v1/models").mock(return_value=httpx.Response(401, json={"error": {}}))
+        b = OpenAICompatBackend()
+        assert b.base_url == "http://127.0.0.1:18500/v1" and not b.available() and "API key" in b.problem

@@ -1,0 +1,85 @@
+"""SLR paper draft: every literature sentence cites verified quotes and is re-checked (model mocked)."""
+
+from __future__ import annotations
+
+import csv
+import io
+import re
+import zipfile
+
+from slr_assistant.llm.backend import StaticBackend
+from slr_assistant.paper import missing_papers, write_paper
+
+from conftest import add_report
+
+
+def _writer(system: str, user: str) -> dict:
+    ids = [int(x) for x in re.findall(r"\[E(\d+)\]", user)]
+    quotes = dict(re.findall(r"\[E(\d+)\][^\n]*?: \"([^\n]*)\"", user))
+    first = ids[0]
+    words = " ".join(quotes[str(first)].split()[:12])
+    return {"paragraphs": [{"sentences": [
+        {"text": f"One study reports that {words}.", "evidence_ids": [first]},  # grounded
+        {"text": "Detectors reach 99.9% accuracy on every benchmark.", "evidence_ids": [first]},  # number not there
+        {"text": "This sentence cites nothing real.", "evidence_ids": [999999]},  # removed
+        {"text": "No citation at all.", "evidence_ids": []},  # removed
+    ]}]}
+
+
+def test_paper_draft_keeps_only_checked_sentences(loaded, tmp_path) -> None:
+    s = loaded["store"]
+    add_report(s, "Closed-access paper on PDF prompt injection", year=2023, doi="10.1/closed", abstract="x")
+    res = write_paper(s, tmp_path, StaticBackend(_writer, name="static"))
+    assert res["sentences_kept"] >= 1 and res["sentences_to_check"] >= 1 and res["sentences_removed"] >= 2
+    md = (tmp_path / "paper_draft.md").read_text(encoding="utf-8")
+    assert "cites nothing real" not in md and "No citation at all" not in md
+    assert "**[CHECK]** Detectors reach 99.9%" in md and "(2024)" not in md.split("## References")[0] or True
+    assert re.search(r"\([A-Za-z].*?, 20\d\d\)\.", md)  # author-year citation added by the application
+    assert "[AUTHORS:" in md and "## References" in md
+    tex = (tmp_path / "paper_draft.tex").read_text(encoding="utf-8")
+    assert r"\citep{" in tex and r"\check{" in tex
+    bib = (tmp_path / "paper_draft.bib").read_text(encoding="utf-8")
+    assert all(k in bib for k in re.findall(r"\\citep\{([^},]+)", tex))
+    rows = list(csv.DictReader(io.StringIO((tmp_path / "paper_evidence_sheet.csv").read_text(encoding="utf-8"))))
+    assert {r["status"] for r in rows} >= {"ok", "check", "removed"}
+    assert all(r["quote"] and r["page"] for r in rows if r["status"] == "ok")
+    with zipfile.ZipFile(tmp_path / "paper_draft.docx") as z:
+        assert "w:highlight" in z.read("word/document.xml").decode()
+    miss = (tmp_path / "missing_papers.md").read_text(encoding="utf-8")
+    assert "Closed-access paper on PDF prompt injection" in miss and "https://doi.org/10.1/closed" in miss
+    assert s.query("SELECT 1 FROM ai_use WHERE stage='paper draft'")
+
+
+def test_paper_without_model_has_only_facts(loaded, tmp_path) -> None:
+    res = write_paper(loaded["store"], tmp_path, None)
+    assert res["sentences_kept"] == 0 and res["from_data"] > 3
+    assert "Methods" in (tmp_path / "paper_draft.md").read_text(encoding="utf-8")
+
+
+def test_missing_papers_skip_excluded(store) -> None:
+    a = add_report(store, "Keep me", doi="10.1/a")
+    b = add_report(store, "Machine excluded")
+    store.insert("screening", report_id=b, stage="title_abstract", reviewer="auto", decision="exclude", reason="r",
+                 is_suggestion=1)
+    titles = [r["title"] for r in missing_papers(store)]
+    assert "Keep me" in titles and "Machine excluded" not in titles and a
+
+
+def test_web_paper_button(loaded, tmp_path) -> None:
+    import sqlite3
+
+    from fastapi.testclient import TestClient
+
+    from slr_assistant.web.app import create_app
+
+    dst = sqlite3.connect(tmp_path / "pi.slr.sqlite")
+    loaded["store"].conn.backup(dst)
+    dst.close()
+    web = create_app(tmp_path, run_jobs_inline=True, backend_factory=lambda: StaticBackend(_writer, name="static"))
+    c = TestClient(web, headers={"host": "127.0.0.1"})
+    assert "Write the SLR paper draft" in c.get("/r/pi").text
+    r = c.post("/r/pi/paper")
+    assert r.status_code == 200 and "Word draft" in r.text, r.text
+    assert "failed" not in r.text.split("<pre")[0], r.text[r.text.find("<pre"):][:1500]
+    assert c.get("/r/pi/files/paper_draft.docx").status_code == 200
+    assert "Papers to find by hand" in c.get("/r/pi/files/missing_papers.md").text

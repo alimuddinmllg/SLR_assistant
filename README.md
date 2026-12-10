@@ -85,9 +85,17 @@ One command, or the **Start** button in `slr web` with "Run the whole review" ti
 
 Nothing in the run counts as a human decision. `next_steps.md` in the export folder lists what a person still has to do: confirm the screening, get the papers that could not be downloaded, review the gap cards, rate the judgement aspects, confirm the cited evidence and check journal quartiles.
 
+## SLR paper draft
+
+```powershell
+slr --db prompt_injection_detection.slr.sqlite paper
+```
+
+Or press **Write the SLR paper draft** on a review page. Writes `paper_draft.docx`, `.md`, `.tex` + `.bib` and `paper_evidence_sheet.csv` to the export folder. Facts about the review (counts, sources, dates, appraisal) come from the database. Sentences about the literature are written by the local model from numbered, verified quotes; each must cite the quotes it rests on. A sentence with no valid citation, or whose evidence no longer verifies at its PDF page, is removed; one whose numbers or wording are not clearly in its quotes is kept and marked [CHECK] (highlighted in Word). Citations and references are added by the application, never by the model. [AUTHORS: ...] marks what only you can write (registration, human screening, conclusion). `missing_papers.md` (also `slr missing-papers`) lists every relevant paper with no open full text, with authors, year, venue, DOI and a link to find it.
+
 ## Local model
 
-The assistant uses [Strata](https://github.com/Niko1221/Strata) when its server runs (OpenAI-compatible, `http://127.0.0.1:8080/v1`), otherwise Ollama. `SLR_LLM_BACKEND` forces one (`strata`, `openai` for another OpenAI-compatible server at `SLR_LLM_BASE_URL`, or `ollama`); `slr llm` shows which one will be used.
+The assistant uses [Strata](https://github.com/Niko1221/Strata) when its server runs (OpenAI-compatible; the desktop app's port is found from its ready file, else `http://127.0.0.1:8080/v1`), otherwise Ollama. Strata needs its API key: set `SLR_LLM_API_KEY`. `SLR_LLM_BACKEND` forces one (`strata`, `openai` for another OpenAI-compatible server at `SLR_LLM_BASE_URL`, or `ollama`); `slr llm` shows which one will be used.
 
 ## Quick start from a topic
 

@@ -28,9 +28,12 @@ PROTOCOL = dict(
 
 
 @pytest.fixture(autouse=True)
-def _offline(monkeypatch: pytest.MonkeyPatch) -> None:
-    """No test reaches the network unless it mocks it (respx) or is marked live."""
+def _offline(monkeypatch: pytest.MonkeyPatch, tmp_path_factory: pytest.TempPathFactory) -> None:
+    """No test reaches the network unless it mocks it (respx) or is marked live, nor finds a real local model."""
     monkeypatch.setenv("SLR_OFFLINE", "1")
+    monkeypatch.setenv("LOCALAPPDATA", str(tmp_path_factory.getbasetemp()))
+    for k in ("SLR_LLM_API_KEY", "STRATA_API_KEY", "SLR_LLM_BASE_URL", "SLR_LLM_BACKEND"):
+        monkeypatch.delenv(k, raising=False)
 
 
 @pytest.fixture(scope="session")

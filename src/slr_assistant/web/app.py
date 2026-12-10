@@ -40,7 +40,10 @@ EXPORT_FILES = {"report.html", "slr_matrix.csv", "included.bib", "synthesis.md",
                 "prisma_counts.json", "ai_use_statement.txt", "gate.json", "research_agenda.md",
                 # journal supplements (export/journal.py)
                 "prisma_2020_checklist.md", "characteristics.tex", "characteristics.md", "characteristics.csv",
-                "characteristics.docx", "appraisal_traffic_light.svg", "search_appendix.md", "data_availability.txt"}
+                "characteristics.docx", "appraisal_traffic_light.svg", "search_appendix.md", "data_availability.txt",
+                # SLR paper draft (paper.py) and the hand-search list
+                "paper_draft.md", "paper_draft.tex", "paper_draft.bib", "paper_draft.docx", "paper_evidence_sheet.csv",
+                "missing_papers.md", "missing_papers.csv", "next_steps.md"}
 
 
 def slugify(name: str) -> str:
@@ -197,6 +200,20 @@ def _job_auto(ws: Workspace, job: Job, topic: str, opts: dict[str, Any],
                               max_papers=int(opts.get("max_papers", 60)), expand_terms=opts.get("expand", True),
                               year_from=opts.get("year_from"), year_to=opts.get("year_to"),
                               search=opts.get("search", True), log=job.write)
+    finally:
+        s.close()
+
+
+def _job_paper(ws: Workspace, job: Job, backend_factory: Callable[[], Any], client_factory: Callable[[], Any]) -> None:
+    from ..paper import write_paper
+
+    s = Store(ws.db_path(job.review))
+    try:
+        backend = backend_factory()
+        job.write("local model: " + backend.name if backend else
+                  "no local model running: the draft will hold only the facts from the database")
+        job.result = write_paper(s, ws.export_dir(job.review), backend, log=job.write)
+        job.write("done: download the draft below")
     finally:
         s.close()
 
@@ -646,6 +663,13 @@ def create_app(workspace: str | Path = ".", backend_factory: Callable[[], Any] |
         ws.db_path(name)
         job = Job("auto", name)
         start(job, _job_auto, "", {"llm": True, "search": False, "max_papers": max(5, min(max_papers, 300))})
+        return RedirectResponse(f"/jobs/{job.id}", status_code=303)
+
+    @app.post("/r/{name}/paper")
+    def paper_draft(name: str) -> RedirectResponse:
+        ws.db_path(name)
+        job = Job("paper", name)
+        start(job, _job_paper)
         return RedirectResponse(f"/jobs/{job.id}", status_code=303)
 
     @app.post("/r/{name}/gaps/suggest")

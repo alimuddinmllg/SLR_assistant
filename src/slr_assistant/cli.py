@@ -649,6 +649,32 @@ def llm_status() -> None:
          "choice": os.environ.get("SLR_LLM_BACKEND", "auto")})
 
 
+@app.command("paper")
+def paper_cmd(llm: bool = typer.Option(True, "--llm/--no-llm", help="Use the local model (Strata, else Ollama)."),
+              out_dir: Optional[Path] = typer.Option(None, help="Default: <db name>_export")) -> None:
+    """Full SLR paper draft (Markdown, LaTeX + BibTeX, Word) where every sentence about the literature cites
+    verified quotes, plus the evidence sheet and the list of papers to find by hand."""
+    from .paper import write_paper
+
+    s = store()
+    out(write_paper(s, out_dir or Path(str(s.path).replace(".slr.sqlite", "") + "_export"), _llm_backend(llm),
+                    log=lambda m: typer.echo(m, err=True)))
+
+
+@app.command("missing-papers")
+def missing_cmd(out_dir: Optional[Path] = typer.Option(None, help="Default: <db name>_export")) -> None:
+    """List the relevant papers with no open full text (title, authors, year, venue, DOI, link)."""
+    from .paper import missing_csv, missing_markdown, missing_papers
+
+    s = store()
+    d = out_dir or Path(str(s.path).replace(".slr.sqlite", "") + "_export")
+    d.mkdir(parents=True, exist_ok=True)
+    rows = missing_papers(s)
+    (d / "missing_papers.md").write_text(missing_markdown(rows), encoding="utf-8")
+    (d / "missing_papers.csv").write_text(missing_csv(rows), encoding="utf-8")
+    out({"missing_papers": len(rows), "file": str(d / "missing_papers.md")})
+
+
 @app.command("agenda")
 def agenda_cmd(llm: bool = typer.Option(True, "--llm/--no-llm", help="Use the local model (Ollama) when it runs"),
                venues: Optional[Path] = typer.Option(None, help="Your own journal list (JSON like venues.json)"),
