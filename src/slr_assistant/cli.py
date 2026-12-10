@@ -138,13 +138,9 @@ def protocol_queries() -> None:
 def _llm_backend(use: bool) -> Any:
     if not use:
         return None
-    from .llm.backend import OllamaBackend
+    from .llm.backend import make_backend
 
-    b = OllamaBackend()
-    if not b.available():
-        typer.secho("note: Ollama is not reachable; continuing without the local model", fg=typer.colors.YELLOW, err=True)
-        return None
-    return b
+    return make_backend(log=lambda m: typer.secho(m, fg=typer.colors.YELLOW, err=True))
 
 
 @terms_app.command("expand")
@@ -404,14 +400,14 @@ def extract(report_id: Optional[int] = typer.Argument(None, help="omit for all i
             llm: Optional[str] = typer.Option(None, help="Ollama model name to assist extraction, e.g. qwen3.5:9b")) -> None:
     """Extract metrics and methodological facts into the Evidence Registry, then verify them."""
     from .extract.pipeline import extract_report
-    from .llm.backend import OllamaBackend
+    from .llm.backend import make_backend
 
     s = store()
     backend = None
     if llm:
-        backend = OllamaBackend(llm)
-        if not backend.available():
-            fail(f"Ollama not reachable at {backend.host}; start it or drop --llm")
+        backend = make_backend(llm)
+        if backend is None:
+            fail("no local model is running (Strata or Ollama); start one or drop --llm")
     ids = [report_id] if report_id else [r["report_id"] for r in s.query("SELECT DISTINCT report_id FROM document")]
     res = {}
     for rid in ids:
@@ -469,9 +465,9 @@ def fetch_pdfs(limit: int = typer.Option(10, help="How many papers"),
     s = store()
     backend = None
     if llm:
-        from .llm.backend import OllamaBackend
+        from .llm.backend import make_backend
 
-        backend = OllamaBackend(model=llm)
+        backend = make_backend(llm, log=lambda m: typer.echo(m, err=True))
     folder = out_dir or Path(str(s.path).replace(".slr.sqlite", "") + "_pdfs")
     out(fetch_and_read(s, folder, PoliteClient(min_interval={"arxiv.org": 3.0}), limit=limit, backend=backend,
                        log=lambda m: typer.echo(m, err=True)))
@@ -643,6 +639,16 @@ def gap_suggest(min_share: float = typer.Option(0.5, help="Share of read papers 
         typer.echo(f"  Minimum experiment: {g['min_experiment']}")
 
 
+@app.command("llm")
+def llm_status() -> None:
+    """Which local model the assistant will use (Strata first, then Ollama; see SLR_LLM_BACKEND)."""
+    from .llm.backend import make_backend
+
+    b = make_backend(log=lambda m: typer.echo(m, err=True))
+    out({"backend": b.name if b else None, "url": getattr(b, "base_url", None) or getattr(b, "host", None),
+         "choice": os.environ.get("SLR_LLM_BACKEND", "auto")})
+
+
 @app.command("agenda")
 def agenda_cmd(llm: bool = typer.Option(True, "--llm/--no-llm", help="Use the local model (Ollama) when it runs"),
                venues: Optional[Path] = typer.Option(None, help="Your own journal list (JSON like venues.json)"),
@@ -785,12 +791,9 @@ def topic(text: str = typer.Argument(..., help="The review topic in plain words,
     s = store()
     backend = None
     if llm:
-        from .llm.backend import OllamaBackend
+        from .llm.backend import make_backend
 
-        backend = OllamaBackend(model)
-        if not backend.available():
-            typer.secho("note: Ollama is not reachable; drafting the protocol with rules", fg=typer.colors.YELLOW, err=True)
-            backend = None
+        backend = make_backend(model, log=lambda m: typer.secho(m, fg=typer.colors.YELLOW, err=True))
     try:
         res = run_topic(s, text, backend=backend, expand_terms=expand_terms, max_per_source=max_results,
                         year_from=year_from, year_to=year_to, semantic=semantic, out_dir=str(out_dir),
@@ -808,17 +811,14 @@ def explore(pdf_dir: Path, protocol_file: Path, out_dir: Path = typer.Option(Pat
             ) -> None:
     """Exploration run on local PDFs: ingest -> extract -> appraise -> rank -> export, in one command."""
     from .extract.pipeline import extract_report
-    from .llm.backend import OllamaBackend
+    from .llm.backend import make_backend
 
     s = store()
     if not s.project():
         s.init_project(protocol_file.stem, Mode.EXPLORATION.value)
     if P.latest_version(s) is None:
         P.save_protocol(s, Protocol(**json.loads(protocol_file.read_text(encoding="utf-8"))))
-    backend = OllamaBackend(llm) if llm else None
-    if backend and not backend.available():
-        typer.secho("Ollama not reachable: continuing with rule-based extraction only", fg=typer.colors.YELLOW, err=True)
-        backend = None
+    backend = make_backend(llm, log=lambda m: typer.secho(m, fg=typer.colors.YELLOW, err=True)) if llm else None
     summary = []
     use_lookup = _lookup_default() if lookup is None else lookup
     client = _client() if use_lookup else None

@@ -72,3 +72,42 @@ def test_pipeline_with_llm_logs_ai_use(store, pdfs):
     e = store.one("SELECT * FROM evidence WHERE extractor='llm:ollama:test'")
     assert e["field"] == "split_level" and e["status"] == "auto_verified"
     assert store.scalar("SELECT count(*) FROM ai_use") == 1
+
+
+@respx.mock
+def test_strata_backend_json_schema_then_plain_json(monkeypatch):
+    from slr_assistant.llm.backend import OpenAICompatBackend
+
+    monkeypatch.delenv("SLR_LLM_BASE_URL", raising=False)
+    calls = []
+
+    def reply(request):
+        body = json.loads(request.content)
+        calls.append(body)
+        if body["response_format"]["type"] == "json_schema":
+            return httpx.Response(400, json={"error": "response_format json_schema not supported"})
+        return httpx.Response(200, json={"choices": [{"message": {"content": '```json\n{"items": []}\n```'}}]})
+
+    respx.get("http://127.0.0.1:8080/v1/models").mock(return_value=httpx.Response(200, json={"data": [{"id": "Qwen4-35B-A3B"}]}))
+    respx.post("http://127.0.0.1:8080/v1/chat/completions").mock(side_effect=reply)
+    b = OpenAICompatBackend()
+    assert b.available() and b.name == "strata:Qwen4-35B-A3B"
+    assert b.complete_json("sys", "user", {"type": "object"}) == {"items": []}
+    assert calls[0]["response_format"]["type"] == "json_schema" and calls[0]["chat_template_kwargs"] == {"enable_thinking": False}
+    assert calls[1]["response_format"] == {"type": "json_object"} and "JSON schema" in calls[1]["messages"][0]["content"]
+
+
+@respx.mock
+def test_make_backend_prefers_strata_then_falls_back_to_ollama(monkeypatch):
+    from slr_assistant.llm.backend import OllamaBackend, OpenAICompatBackend, make_backend
+
+    for k in ("SLR_LLM_BACKEND", "SLR_LLM_BASE_URL", "OLLAMA_HOST"):
+        monkeypatch.delenv(k, raising=False)
+    strata = respx.get("http://127.0.0.1:8080/v1/models").mock(return_value=httpx.Response(200, json={"data": []}))
+    respx.get("http://127.0.0.1:11434/api/tags").mock(return_value=httpx.Response(200, json={"models": []}))
+    assert isinstance(make_backend(), OpenAICompatBackend)
+    strata.mock(side_effect=httpx.ConnectError("refused"))
+    notes = []
+    assert isinstance(make_backend(log=notes.append), OllamaBackend) and "not running" in notes[0]
+    monkeypatch.setenv("SLR_LLM_BACKEND", "ollama")
+    assert isinstance(make_backend(), OllamaBackend)

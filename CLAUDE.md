@@ -39,6 +39,9 @@ Environment variables that affect behaviour:
 | `SLR_LLM_THINK` | `1` lets reasoning models think before answering (slower; default off) |
 | `SLR_OFFLINE` | Set to skip online metadata lookups for local PDFs (tests set it) |
 | `SLR_TLS` | `certifi` forces the bundled CA list instead of the OS store (truststore) |
+| `SLR_LLM_BACKEND` | `auto` (default: Strata if it answers, else Ollama), `strata`, `openai` or `ollama` |
+| `SLR_LLM_BASE_URL` | OpenAI-compatible server URL (default Strata, `http://127.0.0.1:8080/v1`) |
+| `SLR_LLM_API_KEY` | API key for that server, if it has one (also reads `STRATA_API_KEY`) |
 | `OLLAMA_HOST` | Ollama base URL (default `http://127.0.0.1:11434`) |
 | `OPENALEX_API_KEY` | OpenAlex API key (~10× daily budget; free at openalex.org) |
 | `S2_API_KEY` | Semantic Scholar API key |
@@ -67,7 +70,7 @@ The stages run in this order; each writes to the SQLite store:
 6. **Screen** (`screening.py`) — machine suggestions + human decisions stored separately; Cohen's kappa via `kappa()`
 7. **Ingest / PDF parse** (`ingest.py`, `pdf/parser.py`) — SHA-256-cached, section detection, table extraction, hidden-text and injection-pattern flagging; `pdf/metadata.py` reads title/authors/DOI/year/venue/type/abstract from page 1 (layout + text rules, then an OpenAlex/Crossref check that only fills gaps) for `slr add-pdf` / `slr explore`
 8. **Extract** (`extract/pipeline.py`) — table metrics + text metrics → `evidence` table; every entry is re-verified at its locator before export
-9. **LLM extraction** (`llm/`) — optional Ollama backend; model returns JSON only; application verifies every quoted snippet before accepting it
+9. **LLM extraction** (`llm/`) — optional local model: `make_backend` picks Strata (OpenAI-compatible, `OpenAICompatBackend`) when it runs, else Ollama; model returns JSON only; application verifies every quoted snippet before accepting it
 10. **Evidence Registry** (`registry.py`) — `add_evidence`, `verify_evidence`, `confirm_evidence`, `correct_evidence`; staleness propagates to all dependent claims/gaps/appraisals via the `dependency` table
 11. **Appraisal** (`appraisal.py`) — the review team's 12-aspect checklist in `models.APPRAISAL_ASPECTS`; each aspect is rated from extracted facts (`models.ASPECT_FACTS`, fact names = `extract/facts.py` cue fields), judgement aspects capped at "partly"; `critical_questions()` adds `models.CRITICAL_QUESTIONS` plus paper-specific `reviewer_question` rows. Schema v2 migrates old aspect keys (`models.LEGACY_ASPECTS`). `fetch.py` (`slr fetch-pdfs`) downloads open-access PDFs then ingests/extracts/appraises; `gaps.suggest_gaps` calls `research_gaps.find_research_gaps`: per-paper limitation/future-work statements (evidence fields `limitation`, `future_work`, `prior_limitation`), cross-paper themes and appraisal weaknesses, then gap cards (schema v3 adds `gap_card.title` and `gap_card.detail`) drafted by the local model (evidence ids validated) or by rules; `agenda.py` (`slr agenda`) builds the gap × paper matrix and the ranked research agenda (stored in `meta` under `research_agenda`, exported as `research_agenda.md`; journals from `venues.json`)
 12. **Compare / Gaps / Claims** (`compare.py`, `gaps.py`, `claims.py`) — comparability blocks, gap cards (PICO-style), synthesis claims with `[E…]` locators

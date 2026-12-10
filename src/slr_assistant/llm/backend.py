@@ -1,4 +1,10 @@
-"""Local-model backends. Default is Ollama (fits the 16 GB GPU plan); nothing leaves the machine.
+"""Local-model backends; nothing leaves the machine.
+
+* ``OpenAICompatBackend`` talks to any OpenAI-compatible local server. Its default is Strata
+  (http://127.0.0.1:8080/v1, which serves one model, e.g. Qwen4-35B-A3B); llama.cpp, LM Studio and vLLM work too.
+* ``OllamaBackend`` talks to Ollama (default model qwen3.5:9b).
+* ``make_backend`` picks one from ``SLR_LLM_BACKEND``: ``auto`` (default: Strata when it answers, else Ollama),
+  ``strata`` / ``openai`` (that server, falling back to Ollama), or ``ollama``.
 
 Models only return JSON that matches a schema. They never fetch files, change statuses or
 write exports: the application does that, after verifying every returned quote.
@@ -13,6 +19,7 @@ from typing import Any, Protocol
 import httpx
 
 DEFAULT_MODEL = "qwen3.5:9b"
+STRATA_URL = "http://127.0.0.1:8080/v1"
 
 
 class LLMBackend(Protocol):
@@ -61,6 +68,99 @@ class OllamaBackend:
         r.raise_for_status()
         content = r.json()["message"]["content"]
         return json.loads(_strip_fences(content))
+
+
+class OpenAICompatBackend:
+    """OpenAI Chat Completions on a local server (Strata by default). The server's own model is used; the model
+    name is sent but Strata ignores it. JSON is requested with a schema, then plain JSON mode if the server
+    refuses the schema, and the application validates the result either way."""
+
+    def __init__(self, model: str | None = None, base_url: str | None = None, api_key: str | None = None,
+                 timeout: float = 900.0, client: httpx.Client | None = None, label: str = "strata",
+                 max_tokens: int = 8192):
+        self.base_url = (base_url or os.environ.get("SLR_LLM_BASE_URL") or STRATA_URL).rstrip("/")
+        if not self.base_url.startswith("http"):
+            self.base_url = "http://" + self.base_url
+        self.model = model or os.environ.get("SLR_STRATA_MODEL", "strata")
+        self.api_key = api_key or os.environ.get("SLR_LLM_API_KEY") or os.environ.get("STRATA_API_KEY")
+        self.client = client or httpx.Client(timeout=timeout)
+        self.max_tokens = max_tokens
+        self.num_ctx = 0  # the server's context is set when it starts (strata launch --context 64k)
+        self.think = os.environ.get("SLR_LLM_THINK", "0").lower() in ("1", "true", "yes")
+        self.label = label
+        self._schema_ok = True  # becomes False if the server rejects json_schema
+        self._kwargs_ok = True  # becomes False if the server rejects chat_template_kwargs
+        self.name = f"{label}:{self.model}"
+        self.host = self.base_url
+
+    def _headers(self) -> dict[str, str]:
+        return {"Authorization": f"Bearer {self.api_key}"} if self.api_key else {}
+
+    def available(self) -> bool:
+        try:
+            r = self.client.get(f"{self.base_url}/models", headers=self._headers(), timeout=3)
+        except httpx.HTTPError:
+            return False
+        if r.status_code != 200:
+            return False
+        try:  # name the model the server actually serves
+            ids = [m.get("id") for m in r.json().get("data", []) if m.get("id")]
+        except (ValueError, AttributeError):
+            ids = []
+        if ids and self.model == "strata":
+            self.name = f"{self.label}:{ids[0]}"
+        return True
+
+    def complete_json(self, system: str, user: str, schema: dict[str, Any]) -> Any:
+        sys_json = system + "\nAnswer with one JSON object that matches this JSON schema:\n" + json.dumps(schema)
+        for attempt in range(3):
+            body: dict[str, Any] = {"model": self.model, "temperature": 0, "max_tokens": self.max_tokens,
+                                    "messages": [{"role": "system", "content": sys_json if not self._schema_ok else system},
+                                                 {"role": "user", "content": user}]}
+            body["response_format"] = ({"type": "json_schema", "json_schema": {"name": "result", "schema": schema}}
+                                       if self._schema_ok else {"type": "json_object"})
+            if self._kwargs_ok and not self.think:  # Qwen-family templates: answer without a thinking block
+                body["chat_template_kwargs"] = {"enable_thinking": False}
+            r = self.client.post(f"{self.base_url}/chat/completions", json=body, headers=self._headers())
+            if r.status_code == 400 and self._kwargs_ok and "chat_template_kwargs" in body and \
+                    "chat_template" in r.text.lower():
+                self._kwargs_ok = False
+                continue
+            if r.status_code in (400, 422, 502) and self._schema_ok and attempt < 2:
+                # schema refused, or output failed the server's own validation: retry in plain JSON mode
+                self._schema_ok = False
+                continue
+            if r.status_code in (401, 403):
+                raise RuntimeError(f"{self.label} at {self.base_url} needs an API key: set SLR_LLM_API_KEY")
+            r.raise_for_status()
+            msg = r.json()["choices"][0]["message"]
+            return json.loads(_strip_fences(msg.get("content") or ""))
+        raise RuntimeError(f"{self.label} at {self.base_url} did not return JSON")
+
+
+def make_backend(model: str | None = None, provider: str | None = None,
+                 log: Any = None) -> OllamaBackend | OpenAICompatBackend | None:
+    """The local model to use, or None when none answers. See the module docstring for SLR_LLM_BACKEND."""
+    choice = (provider or os.environ.get("SLR_LLM_BACKEND") or "auto").lower()
+    tried = []
+    if choice in ("auto", "strata", "openai"):
+        oa = OpenAICompatBackend(model=model if choice != "auto" else None,
+                                 label="strata" if choice != "openai" else "openai")
+        if oa.available():
+            return oa
+        tried.append(f"{oa.label} at {oa.base_url}")
+    if choice in ("auto", "strata", "openai", "ollama"):
+        ol = OllamaBackend(model if choice == "ollama" or (model and ":" in model) else None)
+        if ol.available():
+            if tried and log:
+                log(f"note: {tried[0]} is not running; using Ollama ({ol.model}) instead")
+            return ol
+        tried.append(f"Ollama at {ol.host}")
+    else:
+        raise ValueError(f"SLR_LLM_BACKEND must be auto, strata, openai or ollama, not {choice!r}")
+    if log:
+        log("note: no local model is running (" + "; ".join(tried) + "); continuing without it")
+    return None
 
 
 class StaticBackend:

@@ -257,7 +257,7 @@ def _job_gaps(ws: Workspace, job: Job, backend_factory: Callable[[], Any], clien
     try:
         backend = backend_factory()
         job.write("using the local model " + backend.name if backend else
-                  "local model not running: using rules only (start Ollama for richer gaps)")
+                  "local model not running: using rules only (start Strata or Ollama for richer gaps)")
         ids = suggest_gaps(s, log=job.write, backend=backend, refresh=True)
         job.write(f"{len(ids)} gap cards written; now ranking them into a research agenda")
         from ..agenda import build_agenda
@@ -271,10 +271,9 @@ def _job_gaps(ws: Workspace, job: Job, backend_factory: Callable[[], Any], clien
 
 
 def _default_backend() -> Any:
-    from ..llm.backend import OllamaBackend
+    from ..llm.backend import make_backend
 
-    b = OllamaBackend()
-    return b if b.available() else None
+    return make_backend()
 
 
 def _default_client() -> Any:
