@@ -18,7 +18,8 @@ from ..registry import normalize_ws
 from .backend import LLMBackend
 
 ALLOWED_FIELDS = sorted(set(FACT_FIELDS) | {"dataset", "dataset_size", "split_level", "eval_unit", "task",
-                                             "threshold", "baselines", "novelty_claim"})
+                                             "threshold", "baselines", "novelty_claim",
+                                             "limitation", "future_work", "prior_limitation"})
 
 SCHEMA: dict[str, Any] = {
     "type": "object",
@@ -67,9 +68,10 @@ def build_prompt(pages: dict[int, str], question: str, max_chars: int = 24000) -
     return marker, user
 
 
-def llm_extract(backend: LLMBackend, pages: dict[int, str], question: str) -> tuple[list[dict[str, Any]], dict[str, int]]:
+def llm_extract(backend: LLMBackend, pages: dict[int, str], question: str,
+                max_chars: int = 24000) -> tuple[list[dict[str, Any]], dict[str, int]]:
     """Return (verified_items, stats). Unverifiable items are dropped."""
-    _, user = build_prompt(pages, question)
+    _, user = build_prompt(pages, question, max_chars)
     try:
         raw = backend.complete_json(SYSTEM, user, SCHEMA)
     except Exception as e:  # model offline / bad JSON: extraction continues rule-based only
@@ -87,7 +89,8 @@ def llm_extract(backend: LLMBackend, pages: dict[int, str], question: str) -> tu
             dropped += 1
             continue
         q = normalize_ws(quote)
-        if len(q) < 12 or q not in norm_pages[page]:
+        # PDFs with lost word spaces ("Ourframeworkdemonstrates") still verify when only the spacing differs
+        if len(q) < 12 or (q not in norm_pages[page] and q.replace(" ", "") not in norm_pages[page].replace(" ", "")):
             dropped += 1
             continue
         if re.fullmatch(r"[-+]?\d+(\.\d+)?%?", value.strip()) and value.strip().rstrip("%") not in quote:

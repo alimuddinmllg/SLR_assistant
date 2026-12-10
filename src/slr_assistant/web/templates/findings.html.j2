@@ -19,10 +19,10 @@
 
 <div style="display:flex;gap:10px;flex-wrap:wrap;margin:14px 0">
   <form method="post" action="/r/{{ name }}/fetch" style="margin:0" class="row">
-    <button type="submit" class="primary" title="Downloads only open-access PDFs (arXiv and links the sources mark as open)">Fetch open-access PDFs &amp; appraise</button>
+    <button type="submit" title="Downloads only open-access PDFs (arXiv and links the sources mark as open)">Fetch open-access PDFs &amp; appraise</button>
     <input type="number" name="limit" value="10" min="1" max="50" style="width:70px" title="how many papers">
   </form>
-  <form method="post" action="/r/{{ name }}/gaps/suggest" style="margin:0"><button type="submit">Suggest gaps</button></form>
+  <form method="post" action="/r/{{ name }}/gaps/suggest" style="margin:0"><button type="submit" class="primary" title="Reads every full text for limitations and future work, compares the papers and drafts research gaps with solution directions (uses the local model when it runs)">Find research gaps</button></form>
   <form method="post" action="/r/{{ name }}/report" style="margin:0"><button type="submit">Build report</button></form>
 </div>
 
@@ -47,17 +47,32 @@
 {% else %}<p class="empty">Nothing to compare yet: comparison needs metric values read from full texts.</p>{% endif %}
 {% if conflicts %}<h3>Conflicting findings</h3>{% for c in conflicts %}<div class="card small">{{ c.metric }} on {{ c.dataset }} ({{ c.task }}): {{ c.values }}<br>Possible explanations: {{ c.explanations|join('; ') }}</div>{% endfor %}{% endif %}
 
-<h2 id="gaps">Research gaps and opportunity map</h2>
-{% if opp %}
-{% if no_resources %}<p class="empty small">Every gap shows feasibility 0 because the protocol records no project resources. Add what you have on the <a href="/r/{{ name }}/protocol">Protocol</a> page, for example <code>"project_resources": {"datasets": ["YelpChi", "OpSpam"], "gpu_gb": 16}</code>, then press Suggest gaps or run <code>slr gap investigate</code> again to place them.</p>{% endif %}
+<h2 id="gaps">Research gaps and opportunities</h2>
+<p class="small muted">Read from the {{ st.with_text }} papers with full text: what each paper says it leaves open (limitations, future work, shortcomings of earlier methods), compared across papers, plus method weaknesses most papers share. Each card lists the quotes it rests on. Press <b>Find research gaps</b> again after reading more papers; it replaces earlier suggestions you have not reviewed.</p>
+{% if gaps %}
+{% for g in gaps %}{% set d = g.detail or {} %}<div class="card" id="G{{ g.id }}">
+<div class="row" style="align-items:flex-start"><div style="flex:4"><h3 style="margin:0 0 4px">G{{ g.id }}. {{ g.title or g.claim.condition }}</h3>
+<span class="chip">{{ 'shared by ' ~ (d.study_ids|length) ~ ' papers' if d.kind == 'cross_paper' else ('one paper' if d.kind == 'single_paper' else 'gap card') }}</span>
+<span class="chip">RQ{{ g.rq_index + 1 }}</span>{% if d.source %} <span class="chip">{{ 'local model' if d.source.startswith('llm') else 'rules' }}</span>{% endif %}{% if g.needs_review %} <span class="chip">needs review</span>{% endif %}</div>
+<div style="flex:1;text-align:right" class="small muted">strength {{ g.strength }} · feasibility {{ g.feasibility }} · impact {{ g.impact }}</div></div>
+{% if d.gap %}<p><b>Gap:</b> {{ d.gap }}</p>{% else %}<p><b>Claim:</b> {{ g.claim.outcome }} of {{ g.claim.comparator }} on {{ g.claim.population }} under {{ g.claim.condition }}</p>{% endif %}
+{% if d.why %}<p class="small"><b>Why:</b> {{ d.why }}</p>{% endif %}
+{% if d.evidence_ids %}<details class="small"><summary><b>What the papers say</b> ({{ d.evidence_ids|length }} quotes)</summary><ul class="cq">{% for eid in d.evidence_ids %}{% set e = gap_evidence.get(eid) %}{% if e %}<li><a href="/r/{{ name }}/study/{{ e.study_id }}">S{{ e.study_id }}</a> p.{{ e.page }} · {{ e.field|replace('_',' ') }}: “{{ (e.snippet or e.value or '')[:320] }}”</li>{% endif %}{% endfor %}</ul></details>{% endif %}
+{% if d.research_question %}<p class="small"><b>Research question:</b> {{ d.research_question }}</p>{% endif %}
+{% if d.solution_direction %}<p class="small"><b>Solution direction:</b> {{ d.solution_direction }}</p>{% endif %}
+<p class="small"><b>Minimum experiment:</b> {{ g.min_experiment }}<br><b>Gap closes when:</b> {{ g.closure_condition }}</p>
+<p class="small muted">Papers that come closest: {% for n in g.nearest_study_ids or [] %}<a href="/r/{{ name }}/study/{{ n.study_id }}">S{{ n.study_id }}</a> {{ n.title[:60] }}; {% else %}none{% endfor %}{% if g.counter_evidence %} · results that may already answer it: {% for c in g.counter_evidence %}S{{ c.study_id }} {{ c.value }} ({{ c.match }}, p.{{ c.page }}); {% endfor %}{% endif %}</p>
+</div>{% endfor %}
+<h3>Opportunity map</h3>
+{% if no_resources %}<p class="empty small">Feasibility is low for every gap because the protocol records no project resources. Add what you have on the <a href="/r/{{ name }}/protocol">Protocol</a> page, for example <code>"project_resources": {"datasets": ["HackAPrompt", "BIPIA"], "gpu_gb": 16}</code>, then press Find research gaps again.</p>{% endif %}
 <div class="grid">{% for qn, label, hint in quadrants %}<div class="card"><h3>{{ label }}</h3><p class="small muted">{{ hint }}</p>
-<ul class="cq">{% for o in opp if o.quadrant == qn %}<li><a href="#G{{ o.gap_id }}">G{{ o.gap_id }}</a> {{ o.claim }} <span class="small muted">(strength {{ o.strength }}, feasibility {{ o.feasibility }}, impact {{ o.impact }})</span>{% if o.needs_review %} <span class="chip">needs review</span>{% endif %}</li>{% else %}<li class="muted">none</li>{% endfor %}</ul></div>{% endfor %}</div>
-{% for g in gaps %}<div class="card small" id="G{{ g.id }}"><b>G{{ g.id }} · RQ{{ g.rq_index + 1 }} · {{ g.status|replace('_',' ') }}</b>{% if g.needs_review %} <span class="chip">needs review</span>{% endif %}<br>
-<b>Claim:</b> {{ g.claim.outcome }} of {{ g.claim.comparator }} on {{ g.claim.population }} under {{ g.claim.condition }}<br>
-<b>Nearest studies:</b> {% for n in g.nearest_study_ids or [] %}<a href="/r/{{ name }}/study/{{ n.study_id }}">S{{ n.study_id }}</a> {{ n.title[:60] }}; {% else %}none{% endfor %}<br>
-<b>Counter-evidence:</b> {% for c in g.counter_evidence or [] %}S{{ c.study_id }} {{ c.value }} ({{ c.match }}, p.{{ c.page }}); {% else %}none found{% endfor %}<br>
-<b>Minimum experiment:</b> {{ g.min_experiment }}<br><b>Closure condition:</b> {{ g.closure_condition }}{% if g.notes %}<br><span class="muted">{{ g.notes }}</span>{% endif %}</div>{% endfor %}
-{% else %}<p class="empty">No gap cards yet. Press <b>Suggest gaps</b> once some full texts are read: it drafts testable gap claims from what most studies do not show (for example independent test data, significance tests) and checks them against the included studies. Add your own with <code>slr gap create</code>.</p>{% endif %}
+<ul class="cq">{% for o in opp if o.quadrant == qn %}<li><a href="#G{{ o.gap_id }}">G{{ o.gap_id }}</a> {{ o.title or o.claim }}{% if o.needs_review %} <span class="chip">needs review</span>{% endif %}</li>{% else %}<li class="muted">none</li>{% endfor %}</ul></div>{% endfor %}</div>
+{% else %}<p class="empty">No gap cards yet. Read some full texts (Fetch open-access PDFs, or upload PDFs on the Overview page), then press <b>Find research gaps</b>.</p>{% endif %}
+
+<h2 id="open">What each paper leaves open</h2>
+{% if open_by_study %}<p class="small muted">Limitations, future work and shortcomings of earlier methods, quoted from each full text and checked on its page.</p>
+{% for s in open_by_study %}<details class="card small"{% if loop.index <= 3 %} open{% endif %}><summary><a href="/r/{{ name }}/study/{{ s.study_id }}">S{{ s.study_id }}</a> {{ s.title }} ({{ s.quotes|length }})</summary><ul class="cq">{% for e in s.quotes %}<li><b>{{ e.field|replace('prior_limitation','earlier methods')|replace('_',' ') }}</b> p.{{ e.page }}: “{{ e.snippet[:400] }}”</li>{% endfor %}</ul></details>{% endfor %}
+{% else %}<p class="empty">Nothing yet: press Find research gaps after some full texts are read.</p>{% endif %}
 
 <h2 id="checklist">The 12-aspect checklist: questions for a human reviewer</h2>
 <div class="card"><table><tbody>

@@ -14,7 +14,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT);
@@ -130,7 +130,8 @@ CREATE TABLE IF NOT EXISTS gap_card (
   nearest_study_ids TEXT, counter_evidence TEXT, search_coverage TEXT,
   min_experiment TEXT, closure_condition TEXT, status TEXT NOT NULL,
   strength REAL, feasibility REAL, impact REAL, conflicts TEXT, notes TEXT,
-  created_at TEXT NOT NULL, updated_at TEXT NOT NULL, needs_review INTEGER NOT NULL DEFAULT 0
+  created_at TEXT NOT NULL, updated_at TEXT NOT NULL, needs_review INTEGER NOT NULL DEFAULT 0,
+  title TEXT, detail TEXT
 );
 
 CREATE TABLE IF NOT EXISTS dependency (
@@ -169,7 +170,7 @@ CREATE TABLE IF NOT EXISTS audit_log (
 JSON_COLUMNS = {
     "content", "params", "authors", "raw", "parse_report", "flags", "header", "rows", "bbox",
     "conditions", "evidence_ids", "nearest_study_ids", "counter_evidence", "search_coverage",
-    "conflicts", "details", "reasons", "claim", "settings", "stats", "origins", "checks",
+    "conflicts", "details", "detail", "reasons", "claim", "settings", "stats", "origins", "checks",
 }
 
 
@@ -218,10 +219,19 @@ class Store:
             self.conn.execute("INSERT INTO meta VALUES ('schema_version', ?)", (str(SCHEMA_VERSION),))
         elif int(r[0]) > SCHEMA_VERSION:
             raise RuntimeError(f"database schema v{r[0]} is newer than this software (v{SCHEMA_VERSION})")
-        elif int(r[0]) < 2:
-            self._migrate_aspects_v2()
+        elif int(r[0]) < SCHEMA_VERSION:
+            if int(r[0]) < 2:
+                self._migrate_aspects_v2()
+            self._migrate_gap_cards_v3()
             self.conn.execute("UPDATE meta SET value=? WHERE key='schema_version'", (str(SCHEMA_VERSION),))
         self.conn.commit()
+
+    def _migrate_gap_cards_v3(self) -> None:
+        """v3 gave gap cards a title and a detail record (gap, quotes, research question, solution direction)."""
+        cols = {r[1] for r in self.conn.execute("PRAGMA table_info(gap_card)")}
+        for c in ("title", "detail"):
+            if c not in cols:
+                self.conn.execute(f"ALTER TABLE gap_card ADD COLUMN {c} TEXT")
 
     def _migrate_aspects_v2(self) -> None:
         """v2 renamed the appraisal aspects to the review team's 12-item list. Machine ratings are dropped (they are

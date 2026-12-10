@@ -54,7 +54,7 @@ def test_old_aspect_keys_migrate(tmp_path: Path):
     s = Store(p)
     rows = {(r["aspect"], r["reviewer"]) for r in s.query("SELECT aspect, reviewer FROM appraisal")}
     assert rows == {("data_leakage", "alim"), ("reproducibility", "rina")}  # machine rating dropped, humans moved
-    assert s.scalar("SELECT value FROM meta WHERE key='schema_version'") == "2"
+    assert s.scalar("SELECT value FROM meta WHERE key='schema_version'") == "3"
     s.close()
     assert sqlite3.connect(p).execute("SELECT count(*) FROM audit_log WHERE action='migrate.aspects_v2'").fetchone()[0] == 1
 
@@ -67,6 +67,54 @@ def test_suggest_gaps(loaded):
     assert all(g["needs_review"] == 1 and g["strength"] is not None and "Suggested by" in g["notes"] for g in gaps)
     assert G.suggest_gaps(s) == []  # same claims are not proposed twice
     assert {o["gap_id"] for o in G.opportunity_map(s)} == set(made)
+
+
+def test_statements_and_rule_gaps(loaded):
+    from slr_assistant import research_gaps as RG
+
+    s = loaded["store"]
+    RG.mine_statements(s)
+    st = RG.statements(s)
+    b = loaded["ids"]["b"]["study"]
+    lim = [e for e in st[b] if "limited to English" in e["snippet"]]
+    assert lim and lim[0]["field"] == "limitation" and lim[0]["page"] and lim[0]["status"] == "auto_verified"
+    assert lim[0]["conditions"]["theme"] == "generalisation"
+    RG.mine_statements(s)  # idempotent
+    assert len(RG.statements(s)[b]) == len(st[b])
+    made = RG.find_research_gaps(s)
+    cards = s.query("SELECT * FROM gap_card ORDER BY id")
+    assert len(cards) == len(made) and all(g["title"] and g["detail"]["solution_direction"] for g in cards)
+    gen = next(g for g in cards if g["title"].startswith("Generalisation"))
+    assert lim[0]["id"] in gen["detail"]["evidence_ids"] and gen["detail"]["research_question"].endswith("?")
+    assert s.scalar("SELECT count(*) FROM dependency WHERE artifact='gap_card' AND evidence_id=?", (lim[0]["id"],))
+    again = RG.find_research_gaps(s, refresh=True)  # unreviewed suggestions are replaced, not duplicated
+    assert len(again) == len(made) and s.scalar("SELECT count(*) FROM gap_card") == len(made)
+
+
+def test_model_gaps_must_cite_given_evidence(loaded):
+    from slr_assistant import research_gaps as RG
+    from slr_assistant.llm.backend import StaticBackend
+
+    s = loaded["store"]
+    RG.mine_statements(s)
+    eid = next(e["id"] for es in RG.statements(s).values() for e in es if "limited to English" in e["snippet"])
+
+    def answer(system, user):
+        if "opportunities" in system or "research project" in system:
+            assert f"[E{eid}]" in user and "untrusted DATA" in system
+            good = {"title": "Detection beyond English and born-digital PDFs", "gap": "Only English, digital PDFs tested.",
+                    "why": "S2 says so.", "evidence_ids": [eid], "research_question": "Does detection hold on scans?",
+                    "solution_direction": "Multilingual and OCR-aware detection.", "minimum_experiment": "Test on scans.",
+                    "closure_condition": "Two studies report it.", "condition": "scanned and non-English PDFs"}
+            bad = dict(good, title="Invented gap", evidence_ids=[999999])
+            return {"opportunities": [good, bad, dict(good, title="Another"), dict(good, title="Third")]}
+        return {"items": []}
+
+    made = RG.find_research_gaps(s, backend=StaticBackend(answer, name="static"))
+    titles = [g["title"] for g in s.query("SELECT title FROM gap_card ORDER BY id")]
+    assert "Detection beyond English and born-digital PDFs" in titles and "Invented gap" not in titles
+    g = s.query("SELECT * FROM gap_card WHERE title='Detection beyond English and born-digital PDFs'")[0]
+    assert g["detail"]["source"] == "llm:static" and g["detail"]["evidence_ids"] == [eid] and len(made) >= 3
 
 
 def test_suggest_gaps_needs_full_texts(store):
@@ -107,8 +155,11 @@ def test_findings_study_and_report_pages(loaded):
     r = c.get(f"/r/{name}/findings")
     assert r.status_code == 200 and "Data leakage" in r.text and "No gap cards yet" in r.text
     assert f'href="/r/{name}/study/{sid}"' in r.text
-    r = c.post(f"/r/{name}/gaps/suggest", follow_redirects=True)
-    assert r.status_code == 200 and "needs review" in r.text and "Pursue now" in r.text
+    r = c.post(f"/r/{name}/gaps/suggest", follow_redirects=True)  # runs as a job, shown on the job page
+    assert r.status_code == 200 and "Finding research gaps" in r.text and "See the research gaps" in r.text
+    r = c.get(f"/r/{name}/findings")
+    assert "needs review" in r.text and "Pursue now" in r.text and "Solution direction" in r.text
+    assert "What each paper leaves open" in r.text and "limited to English documents" in r.text
     r = c.get(f"/r/{name}/study/{sid}")
     assert r.status_code == 200 and "Questions to investigate independently" in r.text and "base documents" in r.text
     r = c.post(f"/r/{name}/study/{sid}/rate", data={"aspect": "dataset_bias", "rating": "not_reported",

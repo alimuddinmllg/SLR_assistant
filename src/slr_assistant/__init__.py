@@ -5,4 +5,4 @@ PDF hash, page / table cell, a verbatim snippet, the experiment conditions and a
 verification status. Everything else (tables, gap cards, PRISMA, reports) is a view on it.
 """
 
-__version__ = "1.1.0"
+__version__ = "1.2.0"

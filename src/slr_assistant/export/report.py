@@ -223,9 +223,12 @@ td.asp{width:210px}
 {% if coverage.uncovered %}<p class="muted">Uncovered unit × condition cells: {% for u in coverage.uncovered %}{{ u.eval_unit }} × {{ u.condition }}{{ ', ' if not loop.last }}{% endfor %}</p>{% endif %}
 
 <h2 id="gaps">Research gaps and opportunity map</h2>
-{% if not gaps %}<p class="empty">No gap cards yet. Gap cards are testable claims (population, condition, comparator, outcome) checked against the included studies; <code>slr gap suggest</code> (or <b>Suggest gaps</b> in <code>slr web</code>) drafts them from appraisal weaknesses and uncovered evaluation conditions, and <code>slr gap create</code> adds your own. The opportunity map then places each one as pursue now, quick win, partner or fund, or skip.</p>{% endif %}
-<div class="q">{% for qn, label in quadrants %}<div><b>{{ label }}</b><ul>{% for o in opp if o.quadrant == qn %}<li>G{{ o.gap_id }} {{ o.claim }} <span class="muted">(strength {{ o.strength }}, feasibility {{ o.feasibility }}, impact {{ o.impact }}{% if o.needs_review %}, <span class="flag">needs review</span>{% endif %})</span></li>{% endfor %}</ul></div>{% endfor %}</div>
-{% for g in gaps %}<div class="card"><b>G{{ g.id }} · RQ{{ g.rq_index + 1 }} · {{ g.status|replace('_',' ') }}</b>{% if g.needs_review %} <span class="flag">needs review</span>{% endif %}<br>
+{% if not gaps %}<p class="empty">No gap cards yet. Gap cards are research gaps checked against the read papers; <code>slr gap suggest</code> (or <b>Find research gaps</b> in <code>slr web</code>) drafts them from what each full text says it leaves open, compared across papers, and from method weaknesses most papers share, and <code>slr gap create</code> adds your own. The opportunity map then places each one as pursue now, quick win, partner or fund, or skip.</p>{% endif %}
+<div class="q">{% for qn, label in quadrants %}<div><b>{{ label }}</b><ul>{% for o in opp if o.quadrant == qn %}<li><a href="#G{{ o.gap_id }}">G{{ o.gap_id }}</a> {{ o.title or o.claim }} <span class="muted">(strength {{ o.strength }}, feasibility {{ o.feasibility }}, impact {{ o.impact }}{% if o.needs_review %}, <span class="flag">needs review</span>{% endif %})</span></li>{% endfor %}</ul></div>{% endfor %}</div>
+{% for g in gaps %}{% set d = g.detail or {} %}<div class="card" id="G{{ g.id }}"><b>G{{ g.id }}{% if g.title %}. {{ g.title }}{% endif %} · RQ{{ g.rq_index + 1 }} · {{ g.status|replace('_',' ') }}</b>{% if d.kind == 'cross_paper' %} · shared by {{ d.study_ids|length }} papers{% endif %}{% if g.needs_review %} <span class="flag">needs review</span>{% endif %}<br>
+{% if d.gap %}<b>Gap:</b> {{ d.gap }}<br>{% endif %}{% if d.why %}<b>Why:</b> {{ d.why }}<br>{% endif %}
+{% if d.evidence_ids %}<b>Quotes:</b> {% for eid in d.evidence_ids %}<a class="ev" href="#E{{ eid }}">E{{ eid }}</a> {% endfor %}<br>{% endif %}
+{% if d.research_question %}<b>Research question:</b> {{ d.research_question }}<br>{% endif %}{% if d.solution_direction %}<b>Solution direction:</b> {{ d.solution_direction }}<br>{% endif %}
 <b>Claim:</b> {{ g.claim.outcome }} of {{ g.claim.comparator }} on {{ g.claim.population }} under {{ g.claim.condition }}<br>
 <b>Nearest studies:</b> {% for n in g.nearest_study_ids or [] %}<a href="#S{{ n.study_id }}">S{{ n.study_id }}</a> {{ n.title[:70] }}; {% endfor %}<br>
 <b>Counter-evidence:</b> {% for c in g.counter_evidence or [] %}<a class="ev" href="#E{{ c.evidence_id }}">E{{ c.evidence_id }}</a> {{ c.match }} ({{ c.value }}, p.{{ c.page }}); {% else %}none found{% endfor %}<br>
@@ -263,7 +266,7 @@ def review_status(store: Store, flow: dict[str, Any], n_included: int, n_gaps: i
     elif with_text < n_included:
         nxt.append(f"{n_included - with_text} included studies have no full text yet: their checklists stay 'not assessable'.")
     if not n_gaps:
-        nxt.append("Draft gap cards once some full texts are read (slr gap suggest, or Suggest gaps in slr web); "
+        nxt.append("Draft gap cards once some full texts are read (slr gap suggest, or Find research gaps in slr web); "
                    "they feed the opportunity map.")
     return {"records": store.scalar("SELECT count(*) FROM record") or 0, "papers": papers, "screened": screened,
             "included": flow["included"]["studies"], "with_text": with_text, "gaps": n_gaps, "next": nxt}
@@ -307,6 +310,7 @@ def html_report(store: Store, gate_result: dict[str, Any] | None = None) -> str:
     gaps = store.query("SELECT * FROM gap_card ORDER BY id")
     for g in gaps:
         cited.update(c["evidence_id"] for c in g.get("counter_evidence") or [])
+        cited.update((g.get("detail") or {}).get("evidence_ids") or [])
     for c in store.query("SELECT evidence_ids FROM claim"):
         cited.update(c["evidence_ids"])
     blocks = comparison_blocks(store, sids)

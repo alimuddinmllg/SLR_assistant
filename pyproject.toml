@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "slr-assistant"
-version = "1.1.0"
+version = "1.2.0"
 description = "Evidence-first systematic literature review assistant for ML/AI research. Every exported claim traces to a page, table cell and snippet."
 readme = "README.md"
 requires-python = ">=3.10"

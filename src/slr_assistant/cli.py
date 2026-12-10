@@ -622,10 +622,25 @@ def gap_map() -> None:
 
 
 @gap_app.command("suggest")
-def gap_suggest(min_share: float = typer.Option(0.5, help="Share of appraised studies weak on an aspect")) -> None:
-    """Draft candidate gap cards from appraisal weaknesses across the read full texts (marked needs review)."""
-    ids = G.suggest_gaps(store(), min_share=min_share, log=lambda m: typer.echo(m, err=True))
-    out(G.opportunity_map(store()) if ids else {"suggested": 0, "hint": "read some full texts first (slr fetch-pdfs)"})
+def gap_suggest(min_share: float = typer.Option(0.5, help="Share of read papers weak on an aspect for a method gap"),
+                llm: bool = typer.Option(True, "--llm/--no-llm", help="Use the local model (Ollama) when it runs"),
+                refresh: bool = typer.Option(True, "--refresh/--keep", help="Replace earlier unreviewed suggestions")) -> None:
+    """Find research gaps: what each read paper says it leaves open, compared across papers, with solution directions."""
+    s = store()
+    backend = _llm_backend(llm)
+    ids = G.suggest_gaps(s, min_share=min_share, log=lambda m: typer.echo(m, err=True), backend=backend, refresh=refresh)
+    if not ids:
+        out({"suggested": 0, "hint": "read some full texts first (slr fetch-pdfs)" if not s.scalar(
+            "SELECT count(*) FROM document") else "no new gaps; run with --refresh to rebuild them"})
+        return
+    for g in s.query(f"SELECT * FROM gap_card WHERE id IN ({','.join('?' * len(ids))}) ORDER BY id", ids):
+        d = g["detail"] or {}
+        typer.echo(f"\nG{g['id']}. {g['title']}  [{len(d.get('study_ids') or [])} papers, {d.get('source')}]")
+        typer.echo(f"  Gap: {d.get('gap')}")
+        typer.echo(f"  Evidence: {d.get('why')}")
+        typer.echo(f"  Research question: {d.get('research_question')}")
+        typer.echo(f"  Solution direction: {d.get('solution_direction')}")
+        typer.echo(f"  Minimum experiment: {g['min_experiment']}")
 
 
 # ------------------------------------------------------------------------------ claims

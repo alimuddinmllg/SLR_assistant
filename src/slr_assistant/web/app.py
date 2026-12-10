@@ -239,12 +239,29 @@ def _job_fetch(ws: Workspace, job: Job, limit: int, backend_factory: Callable[[]
         res = fetch_and_read(s, ws.pdf_dir(job.review), client_factory(), limit=limit, log=job.write)
         job.write(f"read {len(res['read'])}, could not get {len(res['failed'])}")
         if res["read"]:
-            job.write("suggesting gap cards")
-            suggest_gaps(s, log=job.write)
+            job.write("finding research gaps")
+            suggest_gaps(s, log=job.write, backend=backend_factory(), refresh=True)
         job.write("writing the report")
         export_all(s, ws.export_dir(job.review))
         export_journal(s, ws.export_dir(job.review))
         job.result = res
+    finally:
+        s.close()
+
+
+def _job_gaps(ws: Workspace, job: Job, backend_factory: Callable[[], Any], client_factory: Callable[[], Any]) -> None:
+    from ..export.report import export_all
+    from ..gaps import suggest_gaps
+
+    s = Store(ws.db_path(job.review))
+    try:
+        backend = backend_factory()
+        job.write("using the local model " + backend.name if backend else
+                  "local model not running: using rules only (start Ollama for richer gaps)")
+        ids = suggest_gaps(s, log=job.write, backend=backend, refresh=True)
+        job.write(f"{len(ids)} gap cards written; open Findings & checklist to read them")
+        export_all(s, ws.export_dir(job.review))
+        job.result = {"gap_ids": ids, "findings": f"/r/{job.review}/findings#gaps"}
     finally:
         s.close()
 
@@ -526,8 +543,15 @@ def create_app(workspace: str | Path = ".", backend_factory: Callable[[], Any] |
             for b in blocks:
                 b["entries"] = [e for i in b["evidence_ids"] if (e := s.get("evidence", i))]
             gaps = s.query("SELECT * FROM gap_card ORDER BY id")
+            gap_evidence = {i: e for g in gaps for i in (g["detail"] or {}).get("evidence_ids") or []
+                            if (e := s.get("evidence", i))}
+            from ..research_gaps import statements
+
+            titles = {r["study_id"]: r["title"] for r in s.query("SELECT study_id, title FROM report")}
+            open_by_study = [{"study_id": sid, "title": titles.get(sid), "quotes": items}
+                             for sid, items in sorted(statements(s).items(), key=lambda kv: -len(kv[1]))]
             ctx = {"st": review_status(s, flow_counts(s), len(sids), len(gaps)), "studies": studies, "blocks": blocks,
-                   "conflicts": conflicts(s), "gaps": gaps, "opp": opportunity_map(s),
+                   "conflicts": conflicts(s), "gaps": gaps, "gap_evidence": gap_evidence, "open_by_study": open_by_study, "opp": opportunity_map(s),
                    "checklist": critical_questions(s), "aspects": APPRAISAL_ASPECTS,
                    "title": P.current_protocol(s).title if P.latest_version(s) else name,
                    "no_resources": bool(P.latest_version(s)) and not P.current_protocol(s).project_resources}
@@ -592,14 +616,10 @@ def create_app(workspace: str | Path = ".", backend_factory: Callable[[], Any] |
 
     @app.post("/r/{name}/gaps/suggest")
     def gaps_suggest(name: str) -> RedirectResponse:
-        from ..gaps import suggest_gaps
-
-        s = ws.open(name)
-        try:
-            suggest_gaps(s)
-        finally:
-            s.close()
-        return RedirectResponse(f"/r/{name}/findings#gaps", status_code=303)
+        ws.db_path(name)
+        job = Job("find-gaps", name)
+        start(job, _job_gaps)
+        return RedirectResponse(f"/jobs/{job.id}", status_code=303)
 
     @app.get("/healthz")
     def health() -> dict[str, Any]:

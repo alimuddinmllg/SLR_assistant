@@ -104,15 +104,19 @@ def investigate(store: Store, gap_id: int, top_k: int = 5) -> dict[str, Any]:
     metric = _claim_metric(claim)
     want = _condition_tags(claim.condition)
     pop_terms = set(tokens(claim.population))
+    cond_terms = set(tokens(claim.condition)) - pop_terms
     counter = []
     for e in store.query(f"SELECT * FROM evidence WHERE kind='metric' AND status IN {USABLE}"):
         if metric and e["field"] != metric:
             continue
         p = passport(e)
-        cond_ok = (not want) or (p.test_independence in want)
         ctx = set(tokens(" ".join(str(x) for x in (e.get("snippet"), p.dataset, p.model, e.get("col_header")) if x)))
         rep = store.get("report", e["report_id"]) if e.get("report_id") else None
         ctx |= set(tokens(f"{rep['title']} {rep.get('abstract') or ''}")) if rep else set()
+        # a result only answers the gap if it was obtained under the gap's condition: the evaluation tag when the
+        # condition names one, otherwise most of the condition's own terms in the result's context
+        cond_ok = (p.test_independence in want) if want else (
+            len(cond_terms & ctx) / len(cond_terms) >= 0.5 if cond_terms else True)
         pop_overlap = len(pop_terms & ctx) / (len(pop_terms) or 1)
         if cond_ok and pop_overlap >= 0.34:
             counter.append({"evidence_id": e["id"], "study_id": e["study_id"], "page": e["page"],
@@ -158,7 +162,7 @@ def investigate(store: Store, gap_id: int, top_k: int = 5) -> dict[str, Any]:
         suggestion = GapStatus.CANDIDATE.value
     store.update("gap_card", gap_id, nearest_study_ids=nearest, counter_evidence=counter, search_coverage=cov,
                  strength=round(strength, 3), feasibility=round(feas, 3), impact=round(impact, 3), conflicts=confl,
-                 needs_review=0)
+                 needs_review=1 if (g.get("notes") or "").startswith("Suggested by") and g["status"] == "candidate" else 0)
     add_dependency(store, [c["evidence_id"] for c in counter], "gap_card", gap_id)
     store.audit("gap.investigate", "gap_card", gap_id, counter=len(counter), suggestion=suggestion)
     return {"gap_id": gap_id, "nearest": nearest, "counter_evidence": counter, "coverage": cov, "conflicts": confl,
@@ -248,7 +252,7 @@ def opportunity_map(store: Store) -> list[dict[str, Any]]:
     out = []
     for g in store.query("SELECT * FROM gap_card ORDER BY id"):
         claim = GapClaim(**g["claim"])
-        out.append({"gap_id": g["id"], "claim": claim.text(), "rq": g["rq_index"] + 1, "status": g["status"],
+        out.append({"gap_id": g["id"], "claim": claim.text(), "title": g.get("title"), "rq": g["rq_index"] + 1, "status": g["status"],
                     "strength": g["strength"], "feasibility": g["feasibility"], "impact": g["impact"],
                     "conflicts": len(g["conflicts"] or []), "quadrant": quadrant(g["strength"], g["feasibility"], g["status"]),
                     "needs_review": bool(g["needs_review"])})
@@ -289,46 +293,12 @@ _GAP_TEMPLATES: dict[str, tuple[str, str, str]] = {
 WEAK = ("not_met", "not_reported", "partly")
 
 
-def suggest_gaps(store: Store, min_share: float = 0.5, log: Any = lambda s: None) -> list[int]:
-    """Draft candidate gap cards from what the included full texts do not show.
+def suggest_gaps(store: Store, min_share: float = 0.5, log: Any = lambda s: None, backend: Any = None,
+                 refresh: bool = False) -> list[int]:
+    """Draft gap cards from what each read paper leaves open and what the papers together do not test.
 
-    A gap is proposed for an aspect when at least ``min_share`` of the appraised studies are rated weak on it.
-    Each card is investigated (nearest studies, counter-evidence, strength, feasibility) and marked
-    needs_review: it is a starting point for the reviewer, never a finding by itself.
+    See ``research_gaps.find_research_gaps``. ``refresh`` replaces earlier suggestions nobody has reviewed.
     """
-    from .appraisal import final_ratings
+    from .research_gaps import find_research_gaps
 
-    proto = current_protocol(store)
-    studies = [r["study_id"] for r in store.query(
-        "SELECT DISTINCT r.study_id FROM document d JOIN report r ON r.id=d.report_id WHERE r.study_id IS NOT NULL")]
-    if not studies:
-        log("no full texts appraised yet: add PDFs first")
-        return []
-    ratings = {sid: final_ratings(store, sid) for sid in studies}
-    metric_counts = Counter(e["field"] for e in store.query(
-        f"SELECT field FROM evidence WHERE kind='metric' AND status IN {USABLE}"))
-    outcome = metric_counts.most_common(1)[0][0].upper() if metric_counts else "reported performance"
-    population = re.sub(r"^(a\s+)?(systematic (literature )?review|scoping review|survey|review)\s+(of|on)\s+", "",
-                        proto.title, flags=re.I).strip() or proto.title
-    existing = {GapClaim(**g["claim"]).text() for g in store.query("SELECT claim FROM gap_card")}
-    rq_tokens = [set(tokens(q)) for q in proto.research_questions]
-    made = []
-    for aspect, (condition, experiment, closure) in _GAP_TEMPLATES.items():
-        weak = [sid for sid in studies if (ratings[sid].get(aspect) or {}).get("rating", "not_reported") in WEAK]
-        share = len(weak) / len(studies)
-        if share < min_share:
-            continue
-        claim = GapClaim(population=population, condition=condition,
-                         comparator="methods reported in the included studies", outcome=outcome)
-        if claim.text() in existing:
-            continue
-        ctoks = set(tokens(condition + " " + outcome))
-        rq = max(range(len(rq_tokens)), key=lambda i: len(rq_tokens[i] & ctoks)) if rq_tokens else 0
-        note = (f"Suggested by slr gap suggest: {len(weak)} of {len(studies)} appraised studies are rated weak on "
-                f"'{aspect.replace('_', ' ')}'. Check before use.")
-        gid = create_gap(store, rq, claim, experiment, closure.format(outcome=outcome), notes=note)
-        investigate(store, gid)
-        store.update("gap_card", gid, needs_review=1)
-        made.append(gid)
-        log(f"G{gid}: {claim.text()} ({len(weak)}/{len(studies)} studies weak)")
-    return made
+    return find_research_gaps(store, backend=backend, min_share=min_share, refresh=refresh, log=log)
