@@ -6,4 +6,13 @@
 <a href="/r/{{ name }}/findings" style="color:#2952cc;text-decoration:none">Findings &amp; checklist</a>
 <a href="/r/{{ name }}/protocol" style="color:#2952cc;text-decoration:none">Protocol</a>
 <span style="font-weight:650;border-bottom:2px solid #2952cc">Report</span>
+<span style="margin-left:auto;display:flex;gap:8px">
+<button type="button" onclick="document.querySelectorAll('details.study').forEach(d=>d.open=true)" style="font:13px system-ui;padding:4px 10px;border:1px solid #cbd5e1;border-radius:6px;background:#fff;cursor:pointer">Expand all papers</button>
+<button type="button" onclick="document.querySelectorAll('details.study').forEach(d=>d.open=false)" style="font:13px system-ui;padding:4px 10px;border:1px solid #cbd5e1;border-radius:6px;background:#fff;cursor:pointer">Collapse all</button>
+</span>
 </div>
+<script>
+// opening a link to a paper (#S12) opens its section
+function slrOpenHash(){const el=location.hash&&document.getElementById(location.hash.slice(1));if(el&&el.tagName==="DETAILS"){el.open=true;el.scrollIntoView();}}
+window.addEventListener("hashchange",slrOpenHash);document.addEventListener("DOMContentLoaded",slrOpenHash);
+</script>

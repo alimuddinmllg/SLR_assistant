@@ -643,6 +643,24 @@ def gap_suggest(min_share: float = typer.Option(0.5, help="Share of read papers 
         typer.echo(f"  Minimum experiment: {g['min_experiment']}")
 
 
+@app.command("agenda")
+def agenda_cmd(llm: bool = typer.Option(True, "--llm/--no-llm", help="Use the local model (Ollama) when it runs"),
+               venues: Optional[Path] = typer.Option(None, help="Your own journal list (JSON like venues.json)"),
+               out_file: Optional[Path] = typer.Option(None, "--out", help="Write the agenda as Markdown here")) -> None:
+    """Rank the open gap cards into research directions for a Q1/Q2 paper (run `slr gap suggest` first)."""
+    from .agenda import agenda_markdown, build_agenda
+
+    s = store()
+    if not s.scalar("SELECT count(*) FROM gap_card"):
+        fail("no gap cards yet: run `slr gap suggest` first")
+    a = build_agenda(s, backend=_llm_backend(llm), venues_path=venues, log=lambda m: typer.echo(m, err=True))
+    md = agenda_markdown(a)
+    if out_file:
+        out_file.write_text(md, encoding="utf-8")
+        typer.echo(f"written {out_file}", err=True)
+    typer.echo(md)
+
+
 # ------------------------------------------------------------------------------ claims
 
 @claim_app.command("add")

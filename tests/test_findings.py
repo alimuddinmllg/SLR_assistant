@@ -160,6 +160,8 @@ def test_findings_study_and_report_pages(loaded):
     r = c.get(f"/r/{name}/findings")
     assert "needs review" in r.text and "Pursue now" in r.text and "Solution direction" in r.text
     assert "What each paper leaves open" in r.text and "limited to English documents" in r.text
+    assert "Research agenda for a Q1/Q2 journal paper" in r.text and "priority" in r.text and "scimagojr" in r.text
+    assert "Gaps compared across papers" in r.text and 'class="card gapcard"' in r.text
     r = c.get(f"/r/{name}/study/{sid}")
     assert r.status_code == 200 and "Questions to investigate independently" in r.text and "base documents" in r.text
     r = c.post(f"/r/{name}/study/{sid}/rate", data={"aspect": "dataset_bias", "rating": "not_reported",
@@ -170,6 +172,48 @@ def test_findings_study_and_report_pages(loaded):
     assert bad.status_code == 400  # a substantive rating needs a locator
     r = c.get(f"/r/{name}/report")
     assert r.status_code == 200 and "Findings &amp; checklist" in r.text and "12-aspect peer-review checklist" in r.text
+    assert "Expand all papers" in r.text and 'id="agenda"' in r.text
     assert 'id="gaps"' in r.text and 'id="comparison"' in r.text
     for page in ("/", f"/r/{name}", f"/r/{name}/screen", f"/r/{name}/protocol", f"/r/{name}/findings"):
         assert f'href="/r/{name}/findings"' in c.get(page).text or page == "/", page
+
+
+def test_gap_matrix_and_agenda(loaded):
+    from slr_assistant import research_gaps as RG
+    from slr_assistant.agenda import agenda_markdown, build_agenda, current_agenda, gap_matrix
+    from slr_assistant.llm.backend import StaticBackend
+
+    s = loaded["store"]
+    RG.find_research_gaps(s)
+    m = gap_matrix(s)
+    assert m["gaps"] and any("R" in g["cells"].values() for g in m["gaps"])
+    a = build_agenda(s)
+    assert [i["rank"] for i in a["items"]] == list(range(1, len(a["items"]) + 1))
+    assert all(a["items"][i]["priority"] >= a["items"][i + 1]["priority"] for i in range(len(a["items"]) - 1))
+    assert all(i["venues"] and i["venues"][0]["check"].startswith("https://www.scimagojr.com/") for i in a["items"])
+    assert current_agenda(s)["items"][0]["title"] == a["items"][0]["title"]
+    known = RG.cross_paper_signals(s)["datasets"]
+
+    def answer(system, user):
+        return {"working_title": "Cross-source PDF injection detection", "novelty_argument": "No paper tests X.",
+                "contribution": "A benchmark.", "research_questions": ["RQ1?", "RQ2?"], "method_outline": "M.",
+                "evaluation_plan": "E.", "datasets": [*list(known)[:1], "MadeUpBench-9000"], "risks": ["R."]}
+
+    a = build_agenda(s, backend=StaticBackend(answer, name="static"))
+    it = a["items"][0]
+    assert it["working_title"] == "Cross-source PDF injection detection" and it["source"] == "llm:static"
+    assert "MadeUpBench-9000" not in it["datasets"] and "MadeUpBench-9000" in it["datasets_to_check"]
+    md = agenda_markdown(a)
+    assert "# Research agenda" in md and "check quartile" in md and "MadeUpBench-9000" in md
+
+
+def test_report_papers_collapsed(loaded):
+    from slr_assistant.export.report import export_all
+    from slr_assistant.gate import run_gate  # noqa: F401  (report builds the gate itself)
+
+    s = loaded["store"]
+    out = Path(s.path).parent / "exp"
+    export_all(s, out)
+    html = (out / "report.html").read_text(encoding="utf-8")
+    assert '<details class="card study" id="S' in html and '<details class="card study" id="S1" open' not in html
+    assert "<script" not in html.lower() and (out / "research_agenda.md").exists()

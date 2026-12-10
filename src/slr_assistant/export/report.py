@@ -13,6 +13,7 @@ from typing import Any
 from jinja2 import Environment, select_autoescape
 
 from .. import __version__
+from ..agenda import agenda_markdown, current_agenda, gap_matrix
 from ..appraisal import critical_questions, final_ratings
 from ..claims import traceability
 from ..compare import comparison_blocks, conflicts, coverage_map
@@ -20,6 +21,7 @@ from ..db import Store, now
 from ..gaps import opportunity_map
 from ..models import APPRAISAL_ASPECTS, ASPECT_KEYS
 from ..protocol import current_protocol
+from ..research_gaps import statements
 from .prisma import flow_counts, flow_svg, prisma_s_log
 
 METRIC_FIELDS = ("f1", "precision", "recall", "accuracy", "auroc", "auprc", "fpr", "fnr", "asr", "mcc", "specificity",
@@ -161,12 +163,15 @@ nav.toc{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px;margin:10px 0}na
 .empty{background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:10px 14px;color:#78350f}
 details{margin:4px 0}details summary{cursor:pointer}ul.cq{margin:4px 0 8px 18px;padding:0}ul.cq li{margin:2px 0}
 td.asp{width:210px}
+details.study>summary{list-style:none;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:baseline}details.study>summary::before{content:"▸";color:#64748b}
+details.study[open]>summary::before{content:"▾"}details.study[open]>summary{margin-bottom:10px}
+.chip{display:inline-block;font-size:11px;background:#f1f5f9;border-radius:10px;padding:1px 8px;color:#334155}.chip-bad{background:#fee2e2;color:#991b1b}
 </style></head><body><main>
 <h1>{{ title }}</h1>
 <p class="muted">Generated {{ generated }} by slr-assistant {{ version }} · mode: {{ mode }} · protocol v{{ protocol_version }}{% if frozen %} (frozen){% endif %}</p>
 <nav class="toc"><b>Contents:</b> <a href="#status">Where this review stands</a> <a href="#gate">Gate</a> <a href="#prisma">PRISMA flow</a>
 <a href="#studies">Included studies (summary)</a> <a href="#checklist">12-aspect checklist per paper</a> <a href="#comparison">Comparison</a>
-<a href="#coverage">Coverage map</a> <a href="#gaps">Gaps and opportunity map</a> <a href="#questions">Reviewer questions</a> <a href="#evidence">Evidence</a></nav>
+<a href="#coverage">Coverage map</a> <a href="#gaps">Gaps and opportunity map</a> <a href="#gap-matrix">Gaps across papers</a> <a href="#agenda">Research agenda (Q1/Q2)</a> <a href="#questions">Reviewer questions</a> <a href="#evidence">Evidence</a></nav>
 
 <h2 id="status">Where this review stands</h2>
 <table><tr><th>Records found</th><th>Papers (after duplicates)</th><th>Screened (title/abstract)</th><th>Included</th><th>Included with full text read</th><th>Gap cards</th></tr>
@@ -191,7 +196,9 @@ td.asp{width:210px}
 {% for s in studies %}<tr><td><a href="#S{{ s.study_id }}">S{{ s.study_id }}</a> {{ s.title }} ({{ s.year }})</td>
 {% for a in aspects %}{% set r = s.ratings.get(a[0]) %}<td class="r-{{ r.rating if r else '' }}">{{ (r.rating|replace('_',' ')) if r else '' }}{% if r %}<br><span class="muted">{{ r.source }}</span>{% for e in r.evidence_ids or [] %} <a class="ev" href="#E{{ e }}">E{{ e }}</a>{% endfor %}{% endif %}</td>{% endfor %}</tr>{% endfor %}</table>
 
-{% for s in studies %}<div class="card" id="S{{ s.study_id }}"><b>S{{ s.study_id }}. {{ s.title }}</b> <span class="muted">{{ s.venue or '' }} {{ s.year or '' }} · {{ s.type or 'type unknown' }} · {{ s.n_reports }} report(s)</span>
+{% if studies %}<p class="muted" id="checklist-per-paper">One section per paper, closed: click a title to open its results, 12-aspect checklist and questions.</p>{% endif %}
+{% for s in studies %}<details class="card study" id="S{{ s.study_id }}"><summary><b>S{{ s.study_id }}. {{ s.title }}</b> <span class="muted">{{ s.venue or '' }} {{ s.year or '' }} · {{ s.type or 'type unknown' }}</span>
+<span class="chips"><span class="chip">{{ s.metrics|length }} results</span> <span class="chip {{ 'chip-bad' if s.n_weak else '' }}">{{ s.n_weak }} of 12 aspects not met</span>{% if s.n_open %} <span class="chip">{{ s.n_open }} stated limitations</span>{% endif %}</span></summary>
 {% if s.flags %}<p class="flag">Parser flags: {{ s.flags }}</p>{% endif %}
 <table><tr><th>Metric</th><th>Value</th><th>System</th><th>Dataset / column</th><th>Test</th><th>Task</th><th>Unit</th><th>Locator</th><th>Status</th></tr>
 {% for e in s.metrics %}<tr><td>{{ e.field }}</td><td>{{ e.value }}{{ '%' if e.unit=='percent' else '' }}{% if e.conditions.uncertainty %} ± {{ e.conditions.uncertainty }}{% endif %}</td><td>{{ e.conditions.model or '' }}</td><td>{{ e.conditions.dataset or e.conditions.column_context or '' }}</td><td>{{ e.conditions.test_independence or '?' }}</td><td>{{ e.conditions.task or '?' }}</td><td>{{ e.conditions.eval_unit or '?' }}</td><td><a class="ev" href="#E{{ e.id }}">E{{ e.id }}</a> p.{{ e.page }}</td><td>{{ e.status }}</td></tr>{% endfor %}</table>
@@ -201,7 +208,8 @@ td.asp{width:210px}
 <td>{% if c.rationale %}<span class="muted">Found: {{ c.rationale }}</span>{% endif %}
 {% if c.paper_questions %}<ul class="cq">{% for q in c.paper_questions %}<li><b>This paper:</b> {{ q.question }}</li>{% endfor %}</ul>{% endif %}
 <details><summary>Questions to investigate independently ({{ c.questions|length }})</summary><ul class="cq">{% for q in c.questions %}<li>{{ q }}</li>{% endfor %}</ul></details></td></tr>{% endfor %}</table>
-</div>{% endfor %}
+{% if s.open %}<p><b>What this paper leaves open</b></p><ul class="cq">{% for e in s.open %}<li>{{ e.field|replace('prior_limitation','earlier methods')|replace('_',' ') }} <a class="ev" href="#E{{ e.id }}">E{{ e.id }}</a>: “{{ e.snippet[:300] }}”</li>{% endfor %}</ul>{% endif %}
+</details>{% endfor %}
 
 <h2 id="checklist">12-aspect peer-review checklist: questions for a human reviewer</h2>
 <p class="muted">The machine ratings above only show what the text states. These questions need a reviewer's own check (other sources, the code, the data), for every included paper.</p>
@@ -234,6 +242,27 @@ td.asp{width:210px}
 <b>Counter-evidence:</b> {% for c in g.counter_evidence or [] %}<a class="ev" href="#E{{ c.evidence_id }}">E{{ c.evidence_id }}</a> {{ c.match }} ({{ c.value }}, p.{{ c.page }}); {% else %}none found{% endfor %}<br>
 <b>Search coverage:</b> {{ (g.search_coverage or {}).get('sources', [])|join(', ') }}; last search {{ (g.search_coverage or {}).get('last_search') }}; full text missing for {{ ((g.search_coverage or {}).get('full_text_missing') or [])|length }} included report(s)<br>
 <b>Minimum experiment:</b> {{ g.min_experiment }}<br><b>Closure condition:</b> {{ g.closure_condition }}</div>{% endfor %}
+
+<h2 id="gap-matrix">Gaps compared across papers</h2>
+{% if matrix.gaps %}<p class="muted">R = the paper states it as its own limitation or open problem · A = reports results that may already answer it (check) · N = one of the closest papers.</p>
+<div style="overflow:auto"><table><tr><th>Gap</th><th>Raised by</th><th>May answer</th>{% for c in matrix.studies %}<th title="{{ c.title }}"><a href="#S{{ c.study_id }}">S{{ c.study_id }}</a></th>{% endfor %}</tr>
+{% for g in matrix.gaps %}<tr><td><a href="#G{{ g.id }}">G{{ g.id }}</a> {{ g.title }}</td><td>{{ g.raised }}</td><td>{{ g.answered }}</td>{% for c in matrix.studies %}{% set v = g.cells.get(c.study_id) or g.cells.get(c.study_id|string) %}<td class="{{ 'r-not_met' if v == 'R' else ('r-met' if v == 'A' else ('r-not_reported' if v == 'N' else '')) }}">{{ v or '' }}</td>{% endfor %}</tr>{% endfor %}</table></div>
+{% else %}<p class="empty">No gap cards yet.</p>{% endif %}
+
+<h2 id="agenda">Research agenda for a Q1/Q2 journal paper</h2>
+{% if agenda and agenda['items'] %}<p class="muted">Built {{ agenda.generated }} from {{ agenda.papers_read }} papers read in full (of {{ agenda.papers_total }}){% if agenda.model %} with {{ agenda.model }}{% endif %}. Ranked by gap strength, how many papers raise it, impact and feasibility{% if not agenda.feasibility_known %} (unknown: add project_resources to the protocol){% endif %}. Drafts: check the quotes; check each journal's current quartile on SCImago or JCR.</p>
+{% for it in agenda['items'] %}<div class="card"><b>{{ it.rank }}. {{ it.title }}</b> <span class="chip">priority {{ it.priority }}</span>{% for k, v in it.parts.items() %} <span class="chip">{{ k }} {{ v }}</span>{% endfor %}<br>
+{% if it.working_title %}<b>Working title:</b> {{ it.working_title }}<br>{% endif %}
+<b>Gap:</b> {{ it.gap }}<br><b>Raised by:</b> {% for s in it.raised_by[:12] %}<a href="#S{{ s }}">S{{ s }}</a> {% endfor %}{% if it.raised_by|length > 12 %}and {{ it.raised_by|length - 12 }} more {% endif %}{% for e in it.evidence_ids %}<a class="ev" href="#E{{ e }}">E{{ e }}</a> {% endfor %}<br>
+{% if it.may_answer %}<b>Check first, may already answer it:</b> {% for s in it.may_answer %}<a href="#S{{ s }}">S{{ s }}</a> {% endfor %}<br>{% endif %}
+{% if it.novelty_argument %}<b>Novelty:</b> {{ it.novelty_argument }}<br>{% endif %}{% if it.contribution %}<b>Contribution:</b> {{ it.contribution }}<br>{% endif %}
+{% if it.research_questions %}<b>Research questions:</b><ul class="cq">{% for q in it.research_questions %}<li>{{ q }}</li>{% endfor %}</ul>{% endif %}
+{% if it.method_outline %}<b>Method:</b> {{ it.method_outline }}<br>{% endif %}{% if it.evaluation_plan %}<b>Evaluation:</b> {{ it.evaluation_plan }}<br>{% endif %}
+{% if it.datasets or it.datasets_to_check %}<b>Datasets:</b> {{ it.datasets|join(', ') or '-' }}{% if it.datasets_to_check %} <span class="muted">(named by the model, not found in the read papers: {{ it.datasets_to_check|join(', ') }})</span>{% endif %}<br>{% endif %}
+{% if it.risks %}<b>Risks:</b><ul class="cq">{% for r in it.risks %}<li>{{ r }}</li>{% endfor %}</ul>{% endif %}
+<b>Candidate journals (check quartile):</b> {% for v in it.venues %}<a href="{{ v.check }}">{{ v.name }}</a> <span class="muted">({{ v.why }})</span>{{ '; ' if not loop.last }}{% endfor %}</div>{% endfor %}
+{% if agenda.review_venues %}<p><b>Where to publish the review itself:</b> {% for v in agenda.review_venues %}{{ v.name }}{{ '; ' if not loop.last }}{% endfor %} <span class="muted">(check quartile)</span></p>{% endif %}
+{% else %}<p class="empty">No agenda yet: run <code>slr agenda</code> after <code>slr gap suggest</code>, or press <b>Find research gaps</b> in <code>slr web</code>.</p>{% endif %}
 
 <h2 id="questions">Reviewer questions by paper</h2>
 {% for s in studies if s.questions %}<p><a href="#S{{ s.study_id }}">S{{ s.study_id }}</a> {{ s.title }}</p><ul class="cq">{% for q in s.questions %}<li>[{{ q.aspect|replace('_',' ') }}] {{ q.question }}</li>{% endfor %}</ul>{% else %}<p class="muted">None yet: they are generated when a paper's full text is appraised.</p>{% endfor %}
@@ -281,6 +310,7 @@ def html_report(store: Store, gate_result: dict[str, Any] | None = None) -> str:
     sids = _included_study_ids(store)
     studies = []
     cited: set[int] = set()
+    open_all = statements(store)
     for sid in sids:
         rep = _primary_report(store, sid)
         fr = final_ratings(store, sid)
@@ -307,6 +337,10 @@ def html_report(store: Store, gate_result: dict[str, Any] | None = None) -> str:
                         "ratings": fr, "metrics": metrics, "flags": flags,
                         "questions": store.query("SELECT * FROM reviewer_question WHERE study_id=?", (sid,)),
                         "critical": critical_questions(store, sid)})
+        studies[-1]["n_weak"] = sum(1 for r in fr.values() if (r or {}).get("rating") == "not_met")
+        studies[-1]["open"] = open_all.get(sid, [])[:10]
+        studies[-1]["n_open"] = len(open_all.get(sid, []))
+        cited.update(e["id"] for e in studies[-1]["open"])
     gaps = store.query("SELECT * FROM gap_card ORDER BY id")
     for g in gaps:
         cited.update(c["evidence_id"] for c in g.get("counter_evidence") or [])
@@ -332,6 +366,7 @@ def html_report(store: Store, gate_result: dict[str, Any] | None = None) -> str:
         quadrants=[("pursue_now", "Pursue now"), ("quick_win", "Quick win"), ("partner_or_fund", "Partner or fund"),
                    ("skip", "Skip")],
         evidence=evidence, trace=traceability(store), ai_use=ai_use_statement(store),
+        agenda=current_agenda(store), matrix=gap_matrix(store),
         checklist=critical_questions(store), status=review_status(store, flow, len(sids), len(gaps)))
 
 
@@ -351,6 +386,7 @@ def export_all(store: Store, out_dir: str | Path) -> dict[str, str]:
         "prisma_counts.json": json.dumps(flow_counts(store), indent=2),
         "gate.json": json.dumps(gate, indent=2),
         "ai_use_statement.txt": ai_use_statement(store) + "\n",
+        "research_agenda.md": agenda_markdown(current_agenda(store)),
     }
     paths = {}
     for name, content in files.items():

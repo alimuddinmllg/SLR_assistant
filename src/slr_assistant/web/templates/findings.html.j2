@@ -50,11 +50,12 @@
 <h2 id="gaps">Research gaps and opportunities</h2>
 <p class="small muted">Read from the {{ st.with_text }} papers with full text: what each paper says it leaves open (limitations, future work, shortcomings of earlier methods), compared across papers, plus method weaknesses most papers share. Each card lists the quotes it rests on. Press <b>Find research gaps</b> again after reading more papers; it replaces earlier suggestions you have not reviewed.</p>
 {% if gaps %}
-{% for g in gaps %}{% set d = g.detail or {} %}<div class="card" id="G{{ g.id }}">
-<div class="row" style="align-items:flex-start"><div style="flex:4"><h3 style="margin:0 0 4px">G{{ g.id }}. {{ g.title or g.claim.condition }}</h3>
+<p class="small"><button type="button" onclick="document.querySelectorAll('details.gapcard').forEach(d=>d.open=true)">Expand all gaps</button> <button type="button" onclick="document.querySelectorAll('details.gapcard').forEach(d=>d.open=false)">Collapse all</button></p>
+{% for g in gaps %}{% set d = g.detail or {} %}<details class="card gapcard" id="G{{ g.id }}"><summary style="list-style:none;cursor:pointer">
+<div class="row" style="align-items:flex-start"><div style="flex:4"><h3 style="margin:0 0 4px">▸ G{{ g.id }}. {{ g.title or g.claim.condition }}</h3>
 <span class="chip">{{ 'shared by ' ~ (d.study_ids|length) ~ ' papers' if d.kind == 'cross_paper' else ('one paper' if d.kind == 'single_paper' else 'gap card') }}</span>
 <span class="chip">RQ{{ g.rq_index + 1 }}</span>{% if d.source %} <span class="chip">{{ 'local model' if d.source.startswith('llm') else 'rules' }}</span>{% endif %}{% if g.needs_review %} <span class="chip">needs review</span>{% endif %}</div>
-<div style="flex:1;text-align:right" class="small muted">strength {{ g.strength }} · feasibility {{ g.feasibility }} · impact {{ g.impact }}</div></div>
+<div style="flex:1;text-align:right" class="small muted">strength {{ g.strength }} · feasibility {{ g.feasibility }} · impact {{ g.impact }}</div></div></summary>
 {% if d.gap %}<p><b>Gap:</b> {{ d.gap }}</p>{% else %}<p><b>Claim:</b> {{ g.claim.outcome }} of {{ g.claim.comparator }} on {{ g.claim.population }} under {{ g.claim.condition }}</p>{% endif %}
 {% if d.why %}<p class="small"><b>Why:</b> {{ d.why }}</p>{% endif %}
 {% if d.evidence_ids %}<details class="small"><summary><b>What the papers say</b> ({{ d.evidence_ids|length }} quotes)</summary><ul class="cq">{% for eid in d.evidence_ids %}{% set e = gap_evidence.get(eid) %}{% if e %}<li><a href="/r/{{ name }}/study/{{ e.study_id }}">S{{ e.study_id }}</a> p.{{ e.page }} · {{ e.field|replace('_',' ') }}: “{{ (e.snippet or e.value or '')[:320] }}”</li>{% endif %}{% endfor %}</ul></details>{% endif %}
@@ -62,16 +63,42 @@
 {% if d.solution_direction %}<p class="small"><b>Solution direction:</b> {{ d.solution_direction }}</p>{% endif %}
 <p class="small"><b>Minimum experiment:</b> {{ g.min_experiment }}<br><b>Gap closes when:</b> {{ g.closure_condition }}</p>
 <p class="small muted">Papers that come closest: {% for n in g.nearest_study_ids or [] %}<a href="/r/{{ name }}/study/{{ n.study_id }}">S{{ n.study_id }}</a> {{ n.title[:60] }}; {% else %}none{% endfor %}{% if g.counter_evidence %} · results that may already answer it: {% for c in g.counter_evidence %}S{{ c.study_id }} {{ c.value }} ({{ c.match }}, p.{{ c.page }}); {% endfor %}{% endif %}</p>
-</div>{% endfor %}
+</details>{% endfor %}
 <h3>Opportunity map</h3>
 {% if no_resources %}<p class="empty small">Feasibility is low for every gap because the protocol records no project resources. Add what you have on the <a href="/r/{{ name }}/protocol">Protocol</a> page, for example <code>"project_resources": {"datasets": ["HackAPrompt", "BIPIA"], "gpu_gb": 16}</code>, then press Find research gaps again.</p>{% endif %}
 <div class="grid">{% for qn, label, hint in quadrants %}<div class="card"><h3>{{ label }}</h3><p class="small muted">{{ hint }}</p>
 <ul class="cq">{% for o in opp if o.quadrant == qn %}<li><a href="#G{{ o.gap_id }}">G{{ o.gap_id }}</a> {{ o.title or o.claim }}{% if o.needs_review %} <span class="chip">needs review</span>{% endif %}</li>{% else %}<li class="muted">none</li>{% endfor %}</ul></div>{% endfor %}</div>
 {% else %}<p class="empty">No gap cards yet. Read some full texts (Fetch open-access PDFs, or upload PDFs on the Overview page), then press <b>Find research gaps</b>.</p>{% endif %}
 
+<h2 id="gap-matrix">Gaps compared across papers</h2>
+{% if matrix.gaps %}<p class="small muted">R = the paper states it as its own limitation or open problem · A = it reports results that may already answer the gap (check) · N = one of the closest papers. Hover a column for the title.</p>
+<div class="card" style="overflow:auto"><table class="small"><thead><tr><th>Gap</th><th>Raised by</th><th>May answer</th>{% for c in matrix.studies %}<th title="{{ c.title }}"><a href="/r/{{ name }}/study/{{ c.study_id }}">S{{ c.study_id }}</a></th>{% endfor %}</tr></thead><tbody>
+{% for g in matrix.gaps %}<tr><td style="min-width:220px"><a href="#G{{ g.id }}">G{{ g.id }}</a> {{ g.title }}</td><td>{{ g.raised }}</td><td>{{ g.answered }}</td>{% for c in matrix.studies %}{% set v = g.cells.get(c.study_id) %}<td class="{{ 'r-not_met' if v == 'R' else ('r-met' if v == 'A' else ('r-not_reported' if v == 'N' else '')) }}">{{ v or '' }}</td>{% endfor %}</tr>{% endfor %}
+</tbody></table></div>{% else %}<p class="empty">No gap cards yet.</p>{% endif %}
+
+<h2 id="agenda">Research agenda for a Q1/Q2 journal paper</h2>
+{% if agenda and agenda['items'] %}<p class="small muted">Built {{ agenda.generated }} from {{ agenda.papers_read }} papers read in full (of {{ agenda.papers_total }}){% if agenda.model %} with {{ agenda.model }}{% endif %}. Ranked by gap strength, how many papers raise it, impact and feasibility{% if not agenda.feasibility_known %} (feasibility unknown until you add project_resources to the protocol){% endif %}. These are drafts: check the quotes, and check each journal's current quartile on SCImago or JCR. <a href="/r/{{ name }}/files/research_agenda.md">Download as Markdown</a> (after Build report).</p>
+<p class="small"><button type="button" onclick="document.querySelectorAll('details.agenda').forEach(d=>d.open=true)">Expand all directions</button> <button type="button" onclick="document.querySelectorAll('details.agenda').forEach(d=>d.open=false)">Collapse all</button></p>
+{% for it in agenda['items'] %}<details class="card agenda"{% if loop.first %} open{% endif %}><summary style="cursor:pointer"><b>{{ it.rank }}. {{ it.title }}</b> <span class="chip">priority {{ it.priority }}</span> <span class="chip">raised by {{ it.raised_by|length }} papers</span>{% if it.source != 'rules' %} <span class="chip">local model</span>{% endif %}</summary>
+<div class="small">{% if it.working_title %}<p><b>Working title:</b> {{ it.working_title }}</p>{% endif %}
+<p><b>Gap:</b> {{ it.gap }}</p>
+<p><b>Raised by:</b> {% for s in it.raised_by[:12] %}<a href="/r/{{ name }}/study/{{ s }}">S{{ s }}</a> {% endfor %}{% if it.raised_by|length > 12 %}and {{ it.raised_by|length - 12 }} more{% endif %}{% if it.may_answer %} · <b>check first, may already answer it:</b> {% for s in it.may_answer %}<a href="/r/{{ name }}/study/{{ s }}">S{{ s }}</a> {% endfor %}{% endif %}</p>
+{% if it.novelty_argument %}<p><b>Novelty:</b> {{ it.novelty_argument }}</p>{% endif %}
+{% if it.contribution %}<p><b>Contribution:</b> {{ it.contribution }}</p>{% endif %}
+{% if it.research_questions %}<p style="margin-bottom:2px"><b>Research questions:</b></p><ul class="cq">{% for q in it.research_questions %}<li>{{ q }}</li>{% endfor %}</ul>{% endif %}
+{% if it.method_outline %}<p><b>Method:</b> {{ it.method_outline }}</p>{% endif %}
+{% if it.evaluation_plan %}<p><b>Evaluation:</b> {{ it.evaluation_plan }}</p>{% endif %}
+{% if it.datasets or it.datasets_to_check %}<p><b>Datasets:</b> {{ it.datasets|join(', ') or 'none named in the read papers' }}{% if it.datasets_to_check %} <span class="muted">· suggested by the model, not found in the read papers (check they exist): {{ it.datasets_to_check|join(', ') }}</span>{% endif %}</p>{% endif %}
+{% if it.risks %}<p style="margin-bottom:2px"><b>Risks:</b></p><ul class="cq">{% for r in it.risks %}<li>{{ r }}</li>{% endfor %}</ul>{% endif %}
+<p><b>Candidate journals:</b> {% for v in it.venues %}<a href="{{ v.check }}" target="_blank" rel="noopener">{{ v.name }}</a> <span class="muted">({{ v.why }})</span>{{ '; ' if not loop.last }}{% endfor %} <span class="muted">· links open SCImago to check the quartile</span></p></div>
+</details>{% endfor %}
+{% if agenda.review_venues %}<p class="small"><b>Where to publish the review itself:</b> {% for v in agenda.review_venues %}{{ v.name }}{{ '; ' if not loop.last }}{% endfor %} <span class="muted">(check quartile)</span></p>{% endif %}
+{% else %}<p class="empty">No agenda yet: press <b>Find research gaps</b>; it ranks the gaps into research directions when it finishes.</p>{% endif %}
+
 <h2 id="open">What each paper leaves open</h2>
 {% if open_by_study %}<p class="small muted">Limitations, future work and shortcomings of earlier methods, quoted from each full text and checked on its page.</p>
-{% for s in open_by_study %}<details class="card small"{% if loop.index <= 3 %} open{% endif %}><summary><a href="/r/{{ name }}/study/{{ s.study_id }}">S{{ s.study_id }}</a> {{ s.title }} ({{ s.quotes|length }})</summary><ul class="cq">{% for e in s.quotes %}<li><b>{{ e.field|replace('prior_limitation','earlier methods')|replace('_',' ') }}</b> p.{{ e.page }}: “{{ e.snippet[:400] }}”</li>{% endfor %}</ul></details>{% endfor %}
+<p class="small"><button type="button" onclick="document.querySelectorAll('details.paper-open').forEach(d=>d.open=true)">Expand all</button> <button type="button" onclick="document.querySelectorAll('details.paper-open').forEach(d=>d.open=false)">Collapse all</button></p>
+{% for s in open_by_study %}<details class="card small paper-open"><summary><a href="/r/{{ name }}/study/{{ s.study_id }}">S{{ s.study_id }}</a> {{ s.title }} ({{ s.quotes|length }})</summary><ul class="cq">{% for e in s.quotes %}<li><b>{{ e.field|replace('prior_limitation','earlier methods')|replace('_',' ') }}</b> p.{{ e.page }}: “{{ e.snippet[:400] }}”</li>{% endfor %}</ul></details>{% endfor %}
 {% else %}<p class="empty">Nothing yet: press Find research gaps after some full texts are read.</p>{% endif %}
 
 <h2 id="checklist">The 12-aspect checklist: questions for a human reviewer</h2>

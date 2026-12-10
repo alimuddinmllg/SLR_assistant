@@ -37,7 +37,7 @@ TEMPLATES = Path(__file__).parent / "templates"
 SUFFIX = ".slr.sqlite"
 LOCAL_HOSTS = {"127.0.0.1", "localhost", "[::1]", "::1", "testserver"}
 EXPORT_FILES = {"report.html", "slr_matrix.csv", "included.bib", "synthesis.md", "search_log.md", "prisma_flow.svg",
-                "prisma_counts.json", "ai_use_statement.txt", "gate.json",
+                "prisma_counts.json", "ai_use_statement.txt", "gate.json", "research_agenda.md",
                 # journal supplements (export/journal.py)
                 "prisma_2020_checklist.md", "characteristics.tex", "characteristics.md", "characteristics.csv",
                 "characteristics.docx", "appraisal_traffic_light.svg", "search_appendix.md", "data_availability.txt"}
@@ -259,7 +259,11 @@ def _job_gaps(ws: Workspace, job: Job, backend_factory: Callable[[], Any], clien
         job.write("using the local model " + backend.name if backend else
                   "local model not running: using rules only (start Ollama for richer gaps)")
         ids = suggest_gaps(s, log=job.write, backend=backend, refresh=True)
-        job.write(f"{len(ids)} gap cards written; open Findings & checklist to read them")
+        job.write(f"{len(ids)} gap cards written; now ranking them into a research agenda")
+        from ..agenda import build_agenda
+
+        build_agenda(s, backend=backend, log=job.write)
+        job.write("done: open Findings & checklist to read the gaps and the agenda")
         export_all(s, ws.export_dir(job.review))
         job.result = {"gap_ids": ids, "findings": f"/r/{job.review}/findings#gaps"}
     finally:
@@ -550,7 +554,9 @@ def create_app(workspace: str | Path = ".", backend_factory: Callable[[], Any] |
             titles = {r["study_id"]: r["title"] for r in s.query("SELECT study_id, title FROM report")}
             open_by_study = [{"study_id": sid, "title": titles.get(sid), "quotes": items}
                              for sid, items in sorted(statements(s).items(), key=lambda kv: -len(kv[1]))]
-            ctx = {"st": review_status(s, flow_counts(s), len(sids), len(gaps)), "studies": studies, "blocks": blocks,
+            from ..agenda import current_agenda, gap_matrix
+
+            ctx = {"agenda": current_agenda(s), "matrix": gap_matrix(s), "st": review_status(s, flow_counts(s), len(sids), len(gaps)), "studies": studies, "blocks": blocks,
                    "conflicts": conflicts(s), "gaps": gaps, "gap_evidence": gap_evidence, "open_by_study": open_by_study, "opp": opportunity_map(s),
                    "checklist": critical_questions(s), "aspects": APPRAISAL_ASPECTS,
                    "title": P.current_protocol(s).title if P.latest_version(s) else name,

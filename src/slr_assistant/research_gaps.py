@@ -346,7 +346,7 @@ OPP_SYSTEM = (
 
 
 def llm_opportunities(store: Store, backend: Any, stmts: dict[int, list[dict[str, Any]]], sig: dict[str, Any],
-                      max_items: int = 7, max_statements: int = 90, log: Log = lambda s: None) -> list[dict[str, Any]]:
+                      max_items: int = 10, max_statements: int = 90, log: Log = lambda s: None) -> list[dict[str, Any]]:
     proto = current_protocol(store)
     marker = "DATA-" + secrets.token_hex(6)
     titles = {s["study_id"]: (s["title"], s["year"]) for s in _read_studies(store)}
@@ -373,17 +373,19 @@ def llm_opportunities(store: Store, backend: Any, stmts: dict[int, list[dict[str
             weak_lines.append(f"- {aspect.replace('_', ' ')}: {len(w['studies'])} of {n} papers weak "
                               f"({', '.join(f'S{s}' for s in w['studies'])}) {ev}")
     ds = "; ".join(f"{d} ({', '.join(f'S{s}' for s in v)})" for d, v in list(sig["datasets"].items())[:15]) or "none named"
-    others = [r["title"] for r in store.query(
-        "SELECT r.title, (SELECT max(score) FROM rank_score s WHERE s.report_id=r.id AND s.dimension='relevance') AS rel "
-        "FROM report r WHERE NOT EXISTS (SELECT 1 FROM document d WHERE d.report_id=r.id) ORDER BY rel DESC LIMIT 20")]
+    others = [f"{r['title'][:120]}: {(r['abstract'] or 'no abstract')[:350]}" for r in store.query(
+        "SELECT r.title, r.abstract, (SELECT max(score) FROM rank_score s WHERE s.report_id=r.id AND "
+        "s.dimension='relevance') AS rel FROM report r WHERE NOT EXISTS (SELECT 1 FROM document d WHERE "
+        "d.report_id=r.id) ORDER BY rel DESC LIMIT 25")]
     user = (
         f"Review topic: {proto.title}\nResearch questions:\n" + "\n".join(f"{i + 1}. {q}" for i, q in
                                                                           enumerate(proto.research_questions)) +
         f"\n\n<<{marker}>>\nStatements from the {n} papers read in full:\n" + "\n".join(lines) +
         "\n\nMethod weaknesses across the read papers (12-aspect appraisal):\n" + "\n".join(weak_lines) +
         f"\n\nDatasets in the reported results: {ds}. Papers testing on independent data: {len(sig['independent'])} of {n}."
-        "\n\nOther relevant papers found but not read in full (titles only, for context):\n" +
-        "\n".join(f"- {t[:120]}" for t in others) + f"\n<</{marker}>>\n"
+        "\n\nPapers found but not obtainable in full (title and abstract only; use them to judge whether a gap may "
+        "already be addressed, never cite them as evidence ids):\n" +
+        "\n".join(f"- {t.replace(marker, '')}" for t in others) + f"\n<</{marker}>>\n"
         f"Return 4 to {max_items} research opportunities, strongest first.")
     ctx = getattr(backend, "num_ctx", None)
     try:
@@ -434,7 +436,7 @@ def clear_suggestions(store: Store) -> int:
 
 
 def find_research_gaps(store: Store, backend: Any = None, min_share: float = 0.5, refresh: bool = False,
-                       max_gaps: int = 10, log: Log = lambda s: None) -> list[int]:
+                       max_gaps: int = 12, log: Log = lambda s: None) -> list[int]:
     """Read every full text for what it leaves open, compare across papers, and write gap cards."""
     if not _read_studies(store):
         log("no full texts read yet: fetch open-access PDFs or upload PDFs first")

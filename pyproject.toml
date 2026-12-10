@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "slr-assistant"
-version = "1.2.0"
+version = "1.3.0"
 description = "Evidence-first systematic literature review assistant for ML/AI research. Every exported claim traces to a page, table cell and snippet."
 readme = "README.md"
 requires-python = ">=3.10"
@@ -33,7 +33,7 @@ slr = "slr_assistant.cli:app"
 where = ["src"]
 
 [tool.setuptools.package-data]
-slr_assistant = ["export/templates/*.j2", "terms/*.json", "web/templates/*.j2"]
+slr_assistant = ["export/templates/*.j2", "terms/*.json", "web/templates/*.j2", "venues.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

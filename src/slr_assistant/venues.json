@@ -1,0 +1,24 @@
+{
+  "_note": "Starter list of journals for the research agenda. Quartiles change every year and differ by subject category: always check the current quartile on scimagojr.com or in JCR before choosing. Add your own entries; 'fields' are matched against the review topic and each research direction.",
+  "journals": [
+    {"name": "Computers & Security", "publisher": "Elsevier", "fields": ["security", "attack", "defence", "defense", "malware", "intrusion", "privacy", "injection", "jailbreak", "threat"]},
+    {"name": "IEEE Transactions on Dependable and Secure Computing", "publisher": "IEEE", "fields": ["security", "attack", "defence", "defense", "robust", "adversarial", "injection", "agent", "system"]},
+    {"name": "IEEE Transactions on Information Forensics and Security", "publisher": "IEEE", "fields": ["security", "forensics", "adversarial", "privacy", "detection", "attack", "biometric"]},
+    {"name": "ACM Transactions on Privacy and Security", "publisher": "ACM", "fields": ["security", "privacy", "attack", "defence", "defense"]},
+    {"name": "Journal of Information Security and Applications", "publisher": "Elsevier", "fields": ["security", "detection", "attack", "applications", "injection", "fraud"]},
+    {"name": "Cybersecurity", "publisher": "Springer", "fields": ["security", "cyber", "attack", "detection", "llm", "agent"]},
+    {"name": "IEEE Transactions on Neural Networks and Learning Systems", "publisher": "IEEE", "fields": ["learning", "neural", "model", "robust", "adversarial", "detection", "generalisation", "generalization"]},
+    {"name": "Neural Networks", "publisher": "Elsevier", "fields": ["learning", "neural", "model", "robust", "representation"]},
+    {"name": "Expert Systems with Applications", "publisher": "Elsevier", "fields": ["detection", "classification", "applications", "machine", "learning", "fraud", "review", "language"]},
+    {"name": "Knowledge-Based Systems", "publisher": "Elsevier", "fields": ["knowledge", "learning", "detection", "language", "llm", "reasoning"]},
+    {"name": "Information Sciences", "publisher": "Elsevier", "fields": ["learning", "detection", "security", "data", "models"]},
+    {"name": "Information Processing & Management", "publisher": "Elsevier", "fields": ["language", "text", "retrieval", "misinformation", "fake", "review", "nlp", "llm"]},
+    {"name": "Engineering Applications of Artificial Intelligence", "publisher": "Elsevier", "fields": ["applications", "detection", "learning", "efficient", "deployment"]},
+    {"name": "Transactions of the Association for Computational Linguistics", "publisher": "MIT Press", "fields": ["language", "nlp", "llm", "multilingual", "cross-lingual", "text"]},
+    {"name": "Decision Support Systems", "publisher": "Elsevier", "fields": ["fraud", "fake", "review", "e-commerce", "business", "decision"]},
+    {"name": "Electronic Commerce Research and Applications", "publisher": "Elsevier", "fields": ["e-commerce", "fake", "review", "fraud", "consumer", "online"]},
+    {"name": "ACM Computing Surveys", "publisher": "ACM", "kind": "review", "fields": ["survey", "review", "systematic", "security", "learning", "language"]},
+    {"name": "Artificial Intelligence Review", "publisher": "Springer", "kind": "review", "fields": ["survey", "review", "systematic", "learning", "language", "llm"]},
+    {"name": "Computer Science Review", "publisher": "Elsevier", "kind": "review", "fields": ["survey", "review", "systematic", "security", "learning"]}
+  ]
+}
