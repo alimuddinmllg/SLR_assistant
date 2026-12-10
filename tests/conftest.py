@@ -32,6 +32,7 @@ def _offline(monkeypatch: pytest.MonkeyPatch, tmp_path_factory: pytest.TempPathF
     """No test reaches the network unless it mocks it (respx) or is marked live, nor finds a real local model."""
     monkeypatch.setenv("SLR_OFFLINE", "1")
     monkeypatch.setenv("LOCALAPPDATA", str(tmp_path_factory.getbasetemp()))
+    monkeypatch.setenv("SLR_NO_USER_ENV", "1")  # never pick up the developer's own saved key
     for k in ("SLR_LLM_API_KEY", "STRATA_API_KEY", "SLR_LLM_BASE_URL", "SLR_LLM_BACKEND"):
         monkeypatch.delenv(k, raising=False)
 

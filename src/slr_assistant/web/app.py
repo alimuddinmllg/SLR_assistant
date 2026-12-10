@@ -376,11 +376,31 @@ def create_app(workspace: str | Path = ".", backend_factory: Callable[[], Any] |
             raise HTTPException(409, f"a review named {n!r} already exists; pick another name")
         return n
 
+    status_cache: dict[str, Any] = {}
+
+    def model_status() -> dict[str, Any]:
+        """Which local model the jobs will use, checked at most every 30 s."""
+        import time
+
+        if status_cache.get("at", 0) > time.time() - 30:
+            return status_cache["v"]
+        notes: list[str] = []
+        try:
+            from ..llm.backend import make_backend
+
+            b = make_backend(log=notes.append) if backend_factory is _default_backend else backend_factory()
+        except Exception as e:  # noqa: BLE001
+            b, notes = None, [str(e)[:200]]
+        v = {"name": getattr(b, "name", None), "note": "; ".join(n.removeprefix("note: ") for n in notes)}
+        status_cache.update(at=time.time(), v=v)
+        return v
+
     # ---------------------------------------------------------------- pages
 
     @app.get("/", response_class=HTMLResponse)
     def index() -> HTMLResponse:
         return render("index.html.j2", active="reviews", reviews=ws.reviews(), workspace=str(ws.root),
+                      llm=model_status(),
                       jobs=sorted((j.as_dict() for j in jobs.values()), key=lambda j: j["started"], reverse=True)[:10])
 
     @app.post("/reviews/topic")

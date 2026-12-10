@@ -1,6 +1,7 @@
 {% extends "base.html.j2" %}
 {% block main %}
 <h1>Your reviews</h1>
+<p class="small">Local model: {% if llm.name %}<strong>{{ llm.name }}</strong>{% else %}<strong>none</strong> (rules only){% endif %}{% if llm.note %} <span class="muted">({{ llm.note }})</span>{% endif %}</p>
 <p class="muted small">Folder: {{ workspace }}. Each review is one <code>.slr.sqlite</code> file here; the <code>slr</code> command works on the same files.</p>
 
 {% if reviews %}

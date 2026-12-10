@@ -126,3 +126,13 @@ def test_strata_url_from_its_ready_file_and_key_hint(tmp_path, monkeypatch):
         respx.get("http://127.0.0.1:18500/v1/models").mock(return_value=httpx.Response(401, json={"error": {}}))
         b = OpenAICompatBackend()
         assert b.base_url == "http://127.0.0.1:18500/v1" and not b.available() and "API key" in b.problem
+
+
+def test_web_home_shows_the_local_model(tmp_path):
+    from fastapi.testclient import TestClient
+
+    from slr_assistant.web.app import create_app
+
+    web = create_app(tmp_path, backend_factory=lambda: StaticBackend({}, name="strata:qwen4-test"))
+    page = TestClient(web, headers={"host": "127.0.0.1"}).get("/").text
+    assert "Local model: <strong>strata:qwen4-test</strong>" in page

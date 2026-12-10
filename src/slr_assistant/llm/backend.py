@@ -70,6 +70,21 @@ class OllamaBackend:
         return json.loads(_strip_fences(content))
 
 
+def setting(name: str) -> str | None:
+    """An environment variable; on Windows also the user's saved value (setx), so a window or server started
+    before the value was saved still finds it."""
+    v = os.environ.get(name)
+    if v or os.name != "nt" or os.environ.get("SLR_NO_USER_ENV"):
+        return v
+    try:
+        import winreg
+
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, "Environment") as k:
+            return str(winreg.QueryValueEx(k, name)[0]) or None
+    except OSError:
+        return None
+
+
 def discover_strata_url() -> str | None:
     """The URL of a running Strata desktop server, from the ready file it writes (the app picks its own port).
     The API key is not read: set SLR_LLM_API_KEY (or STRATA_API_KEY) yourself."""
@@ -97,12 +112,12 @@ class OpenAICompatBackend:
     def __init__(self, model: str | None = None, base_url: str | None = None, api_key: str | None = None,
                  timeout: float = 900.0, client: httpx.Client | None = None, label: str = "strata",
                  max_tokens: int = 8192):
-        found = None if (base_url or os.environ.get("SLR_LLM_BASE_URL") or label != "strata") else discover_strata_url()
-        self.base_url = (base_url or os.environ.get("SLR_LLM_BASE_URL") or found or STRATA_URL).rstrip("/")
+        found = None if (base_url or setting("SLR_LLM_BASE_URL") or label != "strata") else discover_strata_url()
+        self.base_url = (base_url or setting("SLR_LLM_BASE_URL") or found or STRATA_URL).rstrip("/")
         if not self.base_url.startswith("http"):
             self.base_url = "http://" + self.base_url
         self.model = model or os.environ.get("SLR_STRATA_MODEL", "strata")
-        self.api_key = api_key or os.environ.get("SLR_LLM_API_KEY") or os.environ.get("STRATA_API_KEY")
+        self.api_key = api_key or setting("SLR_LLM_API_KEY") or setting("STRATA_API_KEY")
         self.client = client or httpx.Client(timeout=timeout)
         self.max_tokens = max_tokens
         self.num_ctx = 0  # the server's context is set when it starts (strata launch --context 64k)
@@ -170,7 +185,7 @@ class OpenAICompatBackend:
 def make_backend(model: str | None = None, provider: str | None = None,
                  log: Any = None) -> OllamaBackend | OpenAICompatBackend | None:
     """The local model to use, or None when none answers. See the module docstring for SLR_LLM_BACKEND."""
-    choice = (provider or os.environ.get("SLR_LLM_BACKEND") or "auto").lower()
+    choice = (provider or setting("SLR_LLM_BACKEND") or "auto").lower()
     tried = []
     if choice in ("auto", "strata", "openai"):
         oa = OpenAICompatBackend(model=model if choice != "auto" else None,
