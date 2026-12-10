@@ -184,6 +184,22 @@ def _job_topic(ws: Workspace, job: Job, topic: str, opts: dict[str, Any],
         s.close()
 
 
+def _job_auto(ws: Workspace, job: Job, topic: str, opts: dict[str, Any],
+              backend_factory: Callable[[], Any], client_factory: Callable[[], Any]) -> None:
+    from ..auto import run_auto
+
+    s = Store(ws.db_path(job.review))
+    try:
+        backend = backend_factory() if opts.get("llm") else None
+        job.write("local model: " + backend.name if backend else "no local model: rules only")
+        job.result = run_auto(s, topic, backend=backend, client=client_factory(), pdf_dir=ws.pdf_dir(job.review),
+                              out_dir=ws.export_dir(job.review), max_per_source=int(opts.get("max", 100)),
+                              max_papers=int(opts.get("max_papers", 60)), expand_terms=opts.get("expand", True),
+                              year_from=opts.get("year_from"), year_to=opts.get("year_to"), log=job.write)
+    finally:
+        s.close()
+
+
 def _job_pdfs(ws: Workspace, job: Job, topic: str | None, files: list[Path], opts: dict[str, Any],
               backend_factory: Callable[[], Any], client_factory: Callable[[], Any]) -> None:
     from .. import appraisal as A
@@ -352,7 +368,7 @@ def create_app(workspace: str | Path = ".", backend_factory: Callable[[], Any] |
     @app.post("/reviews/topic")
     def new_topic(topic: str = Form(...), name: str = Form(""), llm: bool = Form(False), expand: bool = Form(False),
                   semantic: bool = Form(False), max_results: int = Form(100), year_from: str = Form(""),
-                  year_to: str = Form("")) -> RedirectResponse:
+                  year_to: str = Form(""), full: bool = Form(False), max_papers: int = Form(60)) -> RedirectResponse:
         topic = topic.strip()
         if len(topic) < 3:
             raise HTTPException(400, "type a topic")
@@ -360,6 +376,11 @@ def create_app(workspace: str | Path = ".", backend_factory: Callable[[], Any] |
         opts = {"llm": llm, "expand": expand, "semantic": semantic, "max": max(10, min(max_results, 1000)),
                 "year_from": int(year_from) if year_from.strip().isdigit() else None,
                 "year_to": int(year_to) if year_to.strip().isdigit() else None}
+        if full:
+            opts["max_papers"] = max(5, min(max_papers, 300))
+            job = Job("auto", n)
+            start(job, _job_auto, topic, opts)
+            return RedirectResponse(f"/jobs/{job.id}", status_code=303)
         job = Job("topic", n)
         start(job, _job_topic, topic, opts)
         return RedirectResponse(f"/jobs/{job.id}", status_code=303)

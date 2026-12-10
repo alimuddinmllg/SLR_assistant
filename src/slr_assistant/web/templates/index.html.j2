@@ -34,7 +34,7 @@
 <div class="grid" style="margin-top:20px">
   <form class="card" method="post" action="/reviews/topic">
     <h3>New review from a topic</h3>
-    <p class="muted small">Drafts a protocol, expands and tests the search terms, searches OpenAlex, Semantic Scholar and arXiv, removes duplicates, ranks the papers and suggests screening decisions. Takes a few minutes.</p>
+    <p class="muted small">Type the topic once. The assistant drafts the protocol, expands the search terms, searches OpenAlex, Semantic Scholar and arXiv, removes duplicates, ranks and pre-screens the papers, downloads and reads the open-access ones, rates each on the 12-aspect checklist, finds and compares research gaps, ranks a research agenda and writes the report. Untick "whole review" to stop after the search. The whole review takes from 20 minutes to about an hour.</p>
     <label for="topic">Topic</label>
     <input type="text" id="topic" name="topic" required minlength="3" placeholder="e.g. fake review detection">
     <label for="tname">Short name (optional)</label>
@@ -45,9 +45,12 @@
       <div><label for="mx">Max per source</label><input type="number" id="mx" name="max_results" value="100" min="10" max="1000"></div>
     </div>
     <label class="check"><input type="checkbox" name="llm" value="true" checked> Use the local model (Strata, or Ollama) to draft the protocol</label>
+    <label class="check"><input type="checkbox" name="full" value="true" checked> Run the whole review (papers, checklist, gaps, agenda, report)</label>
+    <label for="np">Papers to download and read (most relevant first)</label>
+    <input type="number" id="np" name="max_papers" value="60" min="5" max="300">
     <label class="check"><input type="checkbox" name="expand" value="true" checked> Expand and validate search terms</label>
     <label class="check"><input type="checkbox" name="semantic" value="true" checked> Add OpenAlex semantic search</label>
-    <p><button class="primary" type="submit">Start search</button></p>
+    <p><button class="primary" type="submit">Start</button></p>
   </form>
 
   <form class="card" method="post" action="/reviews/pdfs" enctype="multipart/form-data">

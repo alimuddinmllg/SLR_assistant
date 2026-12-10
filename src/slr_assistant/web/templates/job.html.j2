@@ -1,12 +1,15 @@
 {% extends "base.html.j2" %}
 {% block title %}{{ job.kind }} · {{ job.review }}{% endblock %}
 {% block main %}
-{% set titles = {"topic": "Search from topic", "fetch-pdfs": "Fetching open-access PDFs", "find-gaps": "Finding research gaps"} %}
+{% set titles = {"topic": "Search from topic", "auto": "Whole review from topic", "fetch-pdfs": "Fetching open-access PDFs", "find-gaps": "Finding research gaps"} %}
 <h1>{{ titles.get(job.kind, "Reading PDFs") }}: {{ job.review }}</h1>
 <p id="status" class="d-{{ 'include' if job.status == 'done' else ('exclude' if job.status == 'failed' else 'unclear') }}">{{ job.status }}</p>
 <pre class="log" id="log">{{ job.log | join("\n") }}</pre>
 <p id="next" {% if job.status == "running" %}hidden{% endif %}>
-  {% if job.kind in ("find-gaps", "fetch-pdfs") %}<a class="btn primary" href="/r/{{ job.review }}/findings#gaps">See the research gaps</a>
+  {% if job.kind == "auto" %}<a class="btn primary" href="/r/{{ job.review }}/findings#agenda">See the research agenda</a>
+  <a class="btn" href="/r/{{ job.review }}/report">Report</a>
+  <a class="btn" href="/r/{{ job.review }}/screen">Check the screening</a>
+  {% elif job.kind in ("find-gaps", "fetch-pdfs") %}<a class="btn primary" href="/r/{{ job.review }}/findings#gaps">See the research gaps</a>
   <a class="btn" href="/r/{{ job.review }}/findings">Findings &amp; checklist</a>
   {% else %}<a class="btn primary" href="/r/{{ job.review }}">Open the review</a>
   <a class="btn" href="/r/{{ job.review }}/screen">Start screening</a>{% endif %}

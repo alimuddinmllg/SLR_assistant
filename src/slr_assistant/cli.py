@@ -777,6 +777,28 @@ def web(workspace: Path = typer.Option(Path("."), help="Folder holding the revie
 
 
 @app.command()
+def auto(text: str = typer.Argument(..., help="The review topic in plain words, e.g. \"fake news health detection\""),
+         llm: bool = typer.Option(True, "--llm/--no-llm", help="Use the local model (Strata, else Ollama) when it runs."),
+         max_results: int = typer.Option(100, "--max", help="Most records per source."),
+         papers: int = typer.Option(60, "--papers", help="Most open-access papers to download and read."),
+         expand_terms: bool = typer.Option(True, "--expand/--no-expand"),
+         year_from: Optional[int] = None, year_to: Optional[int] = None,
+         pdf_dir: Optional[Path] = typer.Option(None, help="Default: <db name>_pdfs"),
+         out_dir: Optional[Path] = typer.Option(None, help="Default: <db name>_export")) -> None:
+    """The whole review in one run: protocol, search, screening suggestions, papers, checklist, gaps, agenda,
+    report, and next_steps.md listing what a person still has to check."""
+    from .auto import run_auto
+
+    s = store()
+    base = str(s.path).replace(".slr.sqlite", "")
+    res = run_auto(s, text, backend=_llm_backend(llm), pdf_dir=pdf_dir or Path(base + "_pdfs"),
+                   out_dir=out_dir or Path(base + "_export"), max_per_source=max_results, max_papers=papers,
+                   expand_terms=expand_terms, year_from=year_from, year_to=year_to,
+                   log=lambda m: typer.echo(m, err=True))
+    out(res)
+
+
+@app.command()
 def topic(text: str = typer.Argument(..., help="The review topic in plain words, e.g. \"fake review detection\""),
           llm: bool = typer.Option(True, "--llm/--no-llm", help="Let the local model draft the protocol and propose terms."),
           model: Optional[str] = typer.Option(None, help="Ollama model (default SLR_LLM_MODEL or qwen3.5:9b)."),

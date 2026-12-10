@@ -67,13 +67,27 @@ slr web
 
 Opens `http://127.0.0.1:8765/` for the reviews in the current folder (or `--workspace D:\reviews`). From the browser you can:
 
-* **Start a review from a topic**: the same pipeline as `slr topic`, running in the background with a live log.
+* **Start a review from a topic**: the whole review (`slr auto`), or only the search (`slr topic`) with "Run the whole review" unticked, in the background with a live log.
 * **Start a review from your PDFs**: upload PDFs; title, DOI and year are read and checked, evidence is extracted, papers are appraised, ranked and pre-screened.
 * **Screen papers**: ranked by relevance to any research question, with the machine suggestion and its reasons, abstract, venue and authors. Include, exclude or mark unclear with a click or the keyboard (`j`/`k` move, `i`/`e`/`u` decide, `r` reason). Several reviewers can screen under their own names; disagreements show as conflicts. Filter by not screened, included, excluded, unclear or conflicts; switch to full-text screening (exclusions need a reason there).
 * **Edit the protocol** (saved as a new version; a frozen protocol logs a deviation).
 * **Build and read the report**, and download the matrix CSV, BibTeX, PRISMA flow and search log, plus the journal supplements (PRISMA 2020 checklist, characteristics table for Word or LaTeX, risk-of-bias figure, search appendix, data availability statement).
 
 The browser and the `slr` command work on the same `.slr.sqlite` files. The server listens on 127.0.0.1 only and refuses requests from other hosts or web pages.
+
+## The whole review in one run
+
+```powershell
+slr --db fake_news_health.slr.sqlite auto "fake news health detection"
+```
+
+One command, or the **Start** button in `slr web` with "Run the whole review" ticked, does every step: drafts the protocol, expands the terms, searches, removes duplicates, ranks, suggests screening decisions (rules, then the local model for the unclear records), downloads and reads up to `--papers` open-access papers (default 60, suggested includes first, never suggested excludes), extracts evidence, rates each paper on the 12-aspect checklist, finds and compares research gaps, ranks the research agenda, and writes the report and journal files to `<name>_export`. PDFs go to `<name>_pdfs`.
+
+Nothing in the run counts as a human decision. `next_steps.md` in the export folder lists what a person still has to do: confirm the screening, get the papers that could not be downloaded, review the gap cards, rate the judgement aspects, confirm the cited evidence and check journal quartiles.
+
+## Local model
+
+The assistant uses [Strata](https://github.com/Niko1221/Strata) when its server runs (OpenAI-compatible, `http://127.0.0.1:8080/v1`), otherwise Ollama. `SLR_LLM_BACKEND` forces one (`strata`, `openai` for another OpenAI-compatible server at `SLR_LLM_BASE_URL`, or `ollama`); `slr llm` shows which one will be used.
 
 ## Quick start from a topic
 

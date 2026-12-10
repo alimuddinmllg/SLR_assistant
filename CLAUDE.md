@@ -58,7 +58,7 @@ Each review lives in a single SQLite file (`*.slr.sqlite`). The `Store` class wr
 
 ### Pipeline flow
 
-`topic.py` (`slr topic`) chains steps 1–6 from a plain-language topic: the local model (or rules) drafts the protocol, then terms are expanded, all sources searched, deduplicated, ranked and screening suggestions written.
+`auto.py` (`slr auto`, web topic form with "whole review") runs `run_topic`, then `model_screen` (local model on rule-'unclear' records, still `reviewer='auto'` suggestions), `fetch_and_read` on `to_read` (never suggested excludes), `suggest_gaps`, `build_agenda`, both exports and `next_steps.md`. `topic.py` (`slr topic`) chains steps 1–6 from a plain-language topic: the local model (or rules) drafts the protocol, then terms are expanded, all sources searched, deduplicated, ranked and screening suggestions written.
 
 The stages run in this order; each writes to the SQLite store:
 
