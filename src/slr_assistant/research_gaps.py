@@ -394,7 +394,12 @@ def llm_opportunities(store: Store, backend: Any, stmts: dict[int, list[dict[str
         if ctx is not None:  # the whole review goes in one prompt; give it room
             backend.num_ctx = max(ctx, 32768)
         raw = backend.complete_json(OPP_SYSTEM, user, OPP_SCHEMA)
-    except Exception as e:  # model offline or invalid JSON: the rules still give opportunities
+    except Exception as e:  # invalid or cut-off JSON: retry once with a smaller prompt and answer, then rules
+        if isinstance(e, ValueError) and max_items > 6:
+            log(f"local model answer was cut off ({str(e)[:80]}); retrying with a shorter synthesis")
+            if ctx is not None:
+                backend.num_ctx = ctx
+            return llm_opportunities(store, backend, stmts, sig, max_items=6, max_statements=50, log=log)
         log(f"local model could not draft the synthesis ({str(e)[:120]}); using rules")
         return []
     finally:

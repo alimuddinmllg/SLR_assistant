@@ -117,6 +117,32 @@ def test_model_gaps_must_cite_given_evidence(loaded):
     assert g["detail"]["source"] == "llm:static" and g["detail"]["evidence_ids"] == [eid] and len(made) >= 3
 
 
+def test_cut_off_synthesis_is_retried_shorter(loaded):
+    import json
+
+    from slr_assistant import research_gaps as RG
+    from slr_assistant.llm.backend import StaticBackend
+
+    s = loaded["store"]
+    RG.mine_statements(s)
+    eid = next(e["id"] for es in RG.statements(s).values() for e in es)
+    asked: list[str] = []
+
+    def answer(system, user):
+        if "opportunities" not in system and "research project" not in system:
+            return {"items": []}
+        asked.append(user)
+        if len(asked) == 1:
+            raise json.JSONDecodeError("Expecting ',' delimiter", "{", 1)
+        assert "Return 4 to 6" in user
+        return {"opportunities": [{"title": "Short gap", "gap": "g", "why": "w", "evidence_ids": [eid],
+                                   "research_question": "q", "solution_direction": "d", "minimum_experiment": "e",
+                                   "closure_condition": "c", "condition": "x"}]}
+
+    RG.find_research_gaps(s, backend=StaticBackend(answer, name="static"))
+    assert len(asked) == 2 and "Short gap" in [g["title"] for g in s.query("SELECT title FROM gap_card")]
+
+
 def test_suggest_gaps_needs_full_texts(store):
     add_report(store, "Some paper", abstract="x")
     assert G.suggest_gaps(store) == []
