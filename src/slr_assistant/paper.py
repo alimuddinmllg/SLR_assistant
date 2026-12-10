@@ -163,7 +163,9 @@ class Checker:
         if re.search(r"\b(we|our|us)\b", text, re.I):
             return "check", "speaks as 'we/our': rewrite as the reviewed paper's finding"
         words = set(tokens(text))
-        if words and len(words & set(tokens(src))) / len(words) < 0.25:
+        flat = re.sub(r"\s+", "", src).lower()  # some PDFs lose their spaces: "Promptinjectionisa..."
+        shared = {w for w in words if w in flat}
+        if words and len(shared) / len(words) < 0.25:
             return "check", "few words in common with the cited quotes"
         return "ok", ""
 

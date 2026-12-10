@@ -96,3 +96,12 @@ def test_narrative_citation_and_years() -> None:
     tex = latex({**paper, "title": "T", "abstract": "A", "sections": [{"title": "S", "level": 1, "paragraphs": [[
         {"text": "Smith et al. (2025) report it.", "ids": [1], "status": "ok", "reason": ""}]]}]})
     assert r"\citet{smith2025guarding3} report it." in tex
+
+
+def test_checker_reads_quotes_that_lost_their_spaces(store) -> None:
+    from slr_assistant.paper import Checker
+
+    c = Checker(store)
+    c._status[1] = "auto_verified"
+    quote = {1: {"snippet": "Existingdetectionmethodsonlydetectthepresenceofinjectionandrefusetorespond", "value": None}}
+    assert c.check("Existing detection methods only detect the presence of injection.", [1], quote)[0] == "ok"
