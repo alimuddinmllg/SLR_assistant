@@ -40,7 +40,9 @@ Environment variables that affect behaviour:
 | `SLR_OFFLINE` | Set to skip online metadata lookups for local PDFs (tests set it) |
 | `SLR_TLS` | `certifi` forces the bundled CA list instead of the OS store (truststore) |
 | `SLR_LLM_BACKEND` | `auto` (default: Strata if it answers, else Ollama), `strata`, `openai` or `ollama` |
-| `SLR_LLM_BASE_URL` | OpenAI-compatible server URL (default Strata, `http://127.0.0.1:8080/v1`) |
+| `SLR_LLM_BASE_URL` | OpenAI-compatible server URL (default Strata, `http://127.0.0.1:8081/v1`) |
+| `SLR_STRATA_AUTOSTART` | `0` stops the assistant starting Strata itself (default: starts it when the key is saved) |
+| `SLR_STRATA_MODEL_PACK` / `SLR_STRATA_CONTEXT` | What Strata loads when started (default `Compact`, `64k`) |
 | `SLR_LLM_API_KEY` | API key for that server, if it has one (also reads `STRATA_API_KEY`) |
 | `OLLAMA_HOST` | Ollama base URL (default `http://127.0.0.1:11434`) |
 | `OPENALEX_API_KEY` | OpenAlex API key (~10× daily budget; free at openalex.org) |

@@ -33,6 +33,7 @@ def _offline(monkeypatch: pytest.MonkeyPatch, tmp_path_factory: pytest.TempPathF
     monkeypatch.setenv("SLR_OFFLINE", "1")
     monkeypatch.setenv("LOCALAPPDATA", str(tmp_path_factory.getbasetemp()))
     monkeypatch.setenv("SLR_NO_USER_ENV", "1")  # never pick up the developer's own saved key
+    monkeypatch.setenv("SLR_STRATA_AUTOSTART", "0")  # tests never start a real model
     for k in ("SLR_LLM_API_KEY", "STRATA_API_KEY", "SLR_LLM_BASE_URL", "SLR_LLM_BACKEND"):
         monkeypatch.delenv(k, raising=False)
 

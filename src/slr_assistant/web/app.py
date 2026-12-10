@@ -388,7 +388,8 @@ def create_app(workspace: str | Path = ".", backend_factory: Callable[[], Any] |
         try:
             from ..llm.backend import make_backend
 
-            b = make_backend(log=notes.append) if backend_factory is _default_backend else backend_factory()
+            # the home page never waits: it starts Strata if needed and says so
+            b = make_backend(log=notes.append, wait=0) if backend_factory is _default_backend else backend_factory()
         except Exception as e:  # noqa: BLE001
             b, notes = None, [str(e)[:200]]
         v = {"name": getattr(b, "name", None), "note": "; ".join(n.removeprefix("note: ") for n in notes)}
@@ -712,6 +713,13 @@ def serve(workspace: str | Path = ".", host: str = "127.0.0.1", port: int = 8765
     if host not in ("127.0.0.1", "localhost", "::1"):
         raise ValueError("the web interface only listens on this computer (127.0.0.1)")
     app = create_app(workspace)
+
+    def warm_up() -> None:  # start Strata now (like Ollama, it just runs), so it has loaded by the first job
+        from ..llm.backend import make_backend
+
+        make_backend(wait=0)
+
+    threading.Thread(target=warm_up, daemon=True).start()
     if open_browser:
         import webbrowser
 

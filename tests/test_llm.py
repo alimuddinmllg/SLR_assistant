@@ -88,8 +88,8 @@ def test_strata_backend_json_schema_then_plain_json(monkeypatch):
             return httpx.Response(400, json={"error": "response_format json_schema not supported"})
         return httpx.Response(200, json={"choices": [{"message": {"content": '```json\n{"items": []}\n```'}}]})
 
-    respx.get("http://127.0.0.1:8080/v1/models").mock(return_value=httpx.Response(200, json={"data": [{"id": "Qwen4-35B-A3B"}]}))
-    respx.post("http://127.0.0.1:8080/v1/chat/completions").mock(side_effect=reply)
+    respx.get("http://127.0.0.1:8081/v1/models").mock(return_value=httpx.Response(200, json={"data": [{"id": "Qwen4-35B-A3B"}]}))
+    respx.post("http://127.0.0.1:8081/v1/chat/completions").mock(side_effect=reply)
     b = OpenAICompatBackend()
     assert b.available() and b.name == "strata:Qwen4-35B-A3B"
     assert b.complete_json("sys", "user", {"type": "object"}) == {"items": []}
@@ -103,10 +103,10 @@ def test_make_backend_prefers_strata_then_falls_back_to_ollama(monkeypatch):
 
     for k in ("SLR_LLM_BACKEND", "SLR_LLM_BASE_URL", "OLLAMA_HOST"):
         monkeypatch.delenv(k, raising=False)
-    strata = respx.get("http://127.0.0.1:8080/v1/models").mock(return_value=httpx.Response(200, json={"data": []}))
+    strata = respx.get("http://127.0.0.1:8081/v1/models").mock(return_value=httpx.Response(200, json={"data": []}))
     respx.get("http://127.0.0.1:11434/api/tags").mock(return_value=httpx.Response(200, json={"models": []}))
     assert isinstance(make_backend(), OpenAICompatBackend)
-    strata.mock(return_value=httpx.Response(200, text="<!doctype html><html>Open WebUI</html>"))  # another app on 8080
+    strata.mock(return_value=httpx.Response(200, text="<!doctype html><html>Open WebUI</html>"))  # another app on that port
     assert isinstance(make_backend(), OllamaBackend)
     strata.mock(side_effect=httpx.ConnectError("refused"))
     notes = []
@@ -136,3 +136,31 @@ def test_web_home_shows_the_local_model(tmp_path):
     web = create_app(tmp_path, backend_factory=lambda: StaticBackend({}, name="strata:qwen4-test"))
     page = TestClient(web, headers={"host": "127.0.0.1"}).get("/").text
     assert "Local model: <strong>strata:qwen4-test</strong>" in page
+
+
+def test_make_backend_starts_strata_and_waits(monkeypatch):
+    from slr_assistant.llm import backend as B
+
+    monkeypatch.setenv("SLR_STRATA_AUTOSTART", "1")
+    monkeypatch.setenv("SLR_LLM_API_KEY", "sk-test")
+    monkeypatch.setattr(B, "strata_cmd", lambda: "strata.cmd")
+    started = []
+    monkeypatch.setattr(B, "start_strata", lambda url, log=None: started.append(url) or True)
+    monkeypatch.setattr(B, "_launch_error", lambda: None)
+    monkeypatch.setattr("time.sleep", lambda s: None)
+    with respx.mock:
+        route = respx.get("http://127.0.0.1:8081/v1/models")
+        route.side_effect = [httpx.ConnectError("refused"), httpx.ConnectError("loading"),
+                             httpx.Response(200, json={"data": [{"id": "qwen4-35b-a3b-compact"}]})]
+        notes = []
+        b = B.make_backend(log=notes.append)
+    assert started == ["http://127.0.0.1:8081/v1"] and b.name == "strata:qwen4-35b-a3b-compact"
+    assert any("ready" in n for n in notes)
+
+
+def test_strata_is_not_started_without_a_saved_key(monkeypatch):
+    from slr_assistant.llm import backend as B
+
+    monkeypatch.setenv("SLR_STRATA_AUTOSTART", "1")
+    monkeypatch.setattr(B, "strata_cmd", lambda: "strata.cmd")
+    assert not B.can_start_strata()

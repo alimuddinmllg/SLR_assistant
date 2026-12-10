@@ -95,7 +95,7 @@ Or press **Write the SLR paper draft** on a review page. Writes `paper_draft.doc
 
 ## Local model
 
-The assistant uses [Strata](https://github.com/Niko1221/Strata) when its server runs (OpenAI-compatible; the desktop app's port is found from its ready file, else `http://127.0.0.1:8080/v1`), otherwise Ollama. Strata needs its API key: set `SLR_LLM_API_KEY`. `SLR_LLM_BACKEND` forces one (`strata`, `openai` for another OpenAI-compatible server at `SLR_LLM_BASE_URL`, or `ollama`); `slr llm` shows which one will be used.
+The assistant uses [Strata](https://github.com/Niko1221/Strata) (OpenAI-compatible, default `http://127.0.0.1:8081/v1`), otherwise Ollama. Save a key once (`setx SLR_LLM_API_KEY "sk-strata-…"`) and the assistant starts Strata by itself when it is not running, like Ollama: `slr web` starts it in the background and its home page shows the model in use; other commands wait for it to load (a few minutes). `SLR_STRATA_AUTOSTART=0` turns that off. `SLR_LLM_BACKEND` forces one (`strata`, `openai` for another OpenAI-compatible server at `SLR_LLM_BASE_URL`, or `ollama`); `slr llm` shows which one will be used.
 
 ## Quick start from a topic
 

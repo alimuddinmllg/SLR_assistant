@@ -1,7 +1,7 @@
 """Local-model backends; nothing leaves the machine.
 
 * ``OpenAICompatBackend`` talks to any OpenAI-compatible local server. Its default is Strata
-  (http://127.0.0.1:8080/v1, which serves one model, e.g. Qwen4-35B-A3B); llama.cpp, LM Studio and vLLM work too.
+  (http://127.0.0.1:8081/v1 by default, which serves one model, e.g. Qwen4-35B-A3B); llama.cpp, LM Studio and vLLM work too.
 * ``OllamaBackend`` talks to Ollama (default model qwen3.5:9b).
 * ``make_backend`` picks one from ``SLR_LLM_BACKEND``: ``auto`` (default: Strata when it answers, else Ollama),
   ``strata`` / ``openai`` (that server, falling back to Ollama), or ``ollama``.
@@ -19,7 +19,7 @@ from typing import Any, Protocol
 import httpx
 
 DEFAULT_MODEL = "qwen3.5:9b"
-STRATA_URL = "http://127.0.0.1:8080/v1"
+STRATA_URL = "http://127.0.0.1:8081/v1"  # 8081: Strata's own default 8080 is often taken (Open WebUI)
 
 
 class LLMBackend(Protocol):
@@ -182,9 +182,95 @@ class OpenAICompatBackend:
         raise RuntimeError(f"{self.label} at {self.base_url} did not return JSON")
 
 
-def make_backend(model: str | None = None, provider: str | None = None,
-                 log: Any = None) -> OllamaBackend | OpenAICompatBackend | None:
-    """The local model to use, or None when none answers. See the module docstring for SLR_LLM_BACKEND."""
+# ------------------------------------------------------------------------------ starting Strata like Ollama
+
+_launch: dict[str, Any] = {"proc": None, "at": 0.0, "log": None}
+
+
+def strata_cmd() -> Any:
+    """The newest strata.cmd of the desktop install (or the Linux 'strata' on PATH), or None."""
+    import shutil
+    from pathlib import Path
+
+    root = Path(os.environ.get("LOCALAPPDATA") or "~").expanduser() / "Strata" / "components" / "control"
+    found = []
+    for d in root.glob("*/bin/strata.cmd") if root.is_dir() else []:
+        try:
+            found.append((tuple(int(x) for x in d.parent.parent.name.split(".")), d))
+        except ValueError:
+            continue
+    if found:
+        return max(found)[1]
+    w = shutil.which("strata")
+    return Path(w) if w else None
+
+
+def can_start_strata() -> bool:
+    return (str(setting("SLR_STRATA_AUTOSTART") or "1").lower() not in ("0", "false", "no")
+            and bool(setting("SLR_LLM_API_KEY")) and strata_cmd() is not None)
+
+
+def start_strata(base_url: str, log: Any = None) -> bool:
+    """Start Strata in the background with the saved key, on the port of ``base_url``. Returns at once; the model
+    takes a few minutes to load. Settings: SLR_STRATA_MODEL_PACK (default Compact), SLR_STRATA_CONTEXT (64k)."""
+    import subprocess
+    import tempfile
+    import time
+    from pathlib import Path
+    from urllib.parse import urlparse
+
+    proc = _launch["proc"]
+    if proc is not None and (proc.poll() is None or proc.returncode == 0) and time.time() - _launch["at"] < 1800:
+        return True  # already launched by this program
+    cmd = strata_cmd()
+    key = setting("SLR_LLM_API_KEY")
+    if cmd is None or not key:
+        return False
+    port = str(urlparse(base_url).port or 8081)
+    args = [str(cmd), "launch", "--model", setting("SLR_STRATA_MODEL_PACK") or "Compact", "--port", port,
+            "--api-key-env", "SLR_LLM_API_KEY", "--context", setting("SLR_STRATA_CONTEXT") or "64k", "--no-tui",
+            "--yes"]
+    logf = Path(tempfile.gettempdir()) / "slr_strata_launch.log"
+    flags = 0
+    if os.name == "nt":  # its own process group, no window: it keeps serving after this program exits
+        flags = subprocess.CREATE_NEW_PROCESS_GROUP | subprocess.CREATE_NO_WINDOW  # type: ignore[attr-defined]
+    with open(logf, "ab") as out:
+        _launch["proc"] = subprocess.Popen(args, env={**os.environ, "SLR_LLM_API_KEY": key}, stdout=out,
+                                           stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, creationflags=flags)
+    _launch.update(at=time.time(), log=str(logf))
+    if log:
+        log(f"note: starting Strata ({args[4]}) on port {port}; loading takes a few minutes (log: {logf})")
+    return True
+
+
+def strata_starting() -> bool:
+    import time
+
+    proc = _launch["proc"]
+    return proc is not None and (proc.poll() is None or proc.returncode == 0) and time.time() - _launch["at"] < 1800
+
+
+def _launch_error() -> str | None:
+    from pathlib import Path
+
+    proc = _launch["proc"]
+    if proc is None or proc.poll() in (None, 0):
+        return None
+    try:
+        tail = Path(_launch["log"]).read_text(encoding="utf-8", errors="replace").strip().splitlines()[-1:]
+    except OSError:
+        tail = []
+    return "Strata could not start" + (f": {tail[0][:200]}" if tail else "")
+
+
+def make_backend(model: str | None = None, provider: str | None = None, log: Any = None,
+                 wait: float = 900) -> OllamaBackend | OpenAICompatBackend | None:
+    """The local model to use, or None when none answers. See the module docstring for SLR_LLM_BACKEND.
+
+    When Strata is chosen (or auto) but not running, and its key is saved, it is started like Ollama is, and this
+    waits up to ``wait`` seconds for the model to load (0: start it and use Ollama meanwhile)."""
+    import time
+
     choice = (provider or setting("SLR_LLM_BACKEND") or "auto").lower()
     tried = []
     if choice in ("auto", "strata", "openai"):
@@ -192,6 +278,20 @@ def make_backend(model: str | None = None, provider: str | None = None,
                                  label="strata" if choice != "openai" else "openai")
         if oa.available():
             return oa
+        if oa.label == "strata" and oa.problem == "is not running" and can_start_strata() and \
+                start_strata(oa.base_url, log):
+            end, said = time.time() + wait, time.time()
+            while time.time() < end and _launch_error() is None:
+                time.sleep(5)
+                if oa.available():
+                    if log:
+                        log(f"note: Strata is ready ({oa.name})")
+                    return oa
+                if log and time.time() - said > 60:
+                    log("note: still waiting for Strata to load the model")
+                    said = time.time()
+            oa.problem = _launch_error() or ("is starting (the model is still loading)" if strata_starting()
+                                              else "is not running")
         tried.append(f"{oa.label} at {oa.base_url} {oa.problem}")
     if choice in ("auto", "strata", "openai", "ollama"):
         ol = OllamaBackend(model if choice == "ollama" or (model and ":" in model) else None)
