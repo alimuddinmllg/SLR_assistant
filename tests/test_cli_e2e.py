@@ -86,9 +86,9 @@ def test_formal_review_via_cli(tmp_path, pdfs):
     run(db, "screen", "decide", str(rid), "include", "--reviewer", "alim", "--stage", "full_text")
     sid = s.scalar("SELECT study_id FROM report WHERE id=?", (rid,))
     e = s.scalar("SELECT id FROM evidence WHERE study_id=? AND field='random_split'", (sid,))
-    r = run(db, "rate", str(sid), "leakage", "met", "--reviewer", "alim", ok=False)
+    r = run(db, "rate", str(sid), "data_leakage", "met", "--reviewer", "alim", ok=False)
     assert r.exit_code == 1
-    run(db, "rate", str(sid), "leakage", "not_met", "--reviewer", "alim", "--evidence", str(e))
+    run(db, "rate", str(sid), "data_leakage", "not_met", "--reviewer", "alim", "--evidence", str(e))
     f1 = s.scalar("SELECT id FROM evidence WHERE study_id=? AND field='f1' AND row_header='PDFGuard (ours)'", (sid,))
     run(db, "evidence", "confirm", str(f1), "--reviewer", "alim")
     run(db, "claim", "add", "PDFGuard reports F1 0.962 on an internal random split.", "--evidence", str(f1))

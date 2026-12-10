@@ -1,0 +1,44 @@
+{% extends "base.html.j2" %}
+{% block title %}S{{ sid }} · {{ name }}{% endblock %}
+{% block main %}
+<p class="small"><a href="/r/{{ name }}/findings#studies">← all included studies</a>{% if prev_sid %} · <a href="/r/{{ name }}/study/{{ prev_sid }}">previous</a>{% endif %}{% if next_sid %} · <a href="/r/{{ name }}/study/{{ next_sid }}">next</a>{% endif %}</p>
+<h1>S{{ sid }}. {{ rep.title }}</h1>
+<p class="muted small">{{ rep.year or "" }} · {{ rep.venue or "venue unknown" }} · {{ rep.pub_type or "type unknown" }}{% if rep.doi %} · <a href="https://doi.org/{{ rep.doi }}" target="_blank" rel="noopener">doi:{{ rep.doi }}</a>{% endif %}{% if rep.arxiv_id %} · <a href="https://arxiv.org/abs/{{ rep.arxiv_id }}" target="_blank" rel="noopener">arXiv:{{ rep.arxiv_id }}</a>{% endif %}</p>
+{% if rep.abstract %}<details class="card small"><summary>Abstract</summary><p>{{ rep.abstract }}</p></details>{% endif %}
+{% if not has_text %}<p class="empty">No full text for this paper yet: the checklist below shows the questions only. Upload the PDF on the Overview page or use Fetch open-access PDFs on the Findings page.</p>{% endif %}
+
+{% if metrics %}<h2>Reported results</h2>
+<div class="card" style="overflow:auto"><table><thead><tr><th>Metric</th><th>Value</th><th>System</th><th>Dataset</th><th>Test</th><th>Page</th><th>Status</th></tr></thead><tbody>
+{% for e in metrics %}<tr><td>{{ e.field }}</td><td>{{ e.value }}{{ '%' if e.unit == 'percent' else '' }}</td><td>{{ (e.conditions or {}).model or '' }}</td><td>{{ (e.conditions or {}).dataset or (e.conditions or {}).column_context or '' }}</td><td>{{ (e.conditions or {}).test_independence or '?' }}</td><td>{{ e.page }}</td><td class="small">{{ e.status }}</td></tr>{% endfor %}
+</tbody></table></div>{% endif %}
+
+<h2>12-aspect peer-review checklist</h2>
+<p class="small muted">For each aspect: the current rating and what the text shows, the questions this paper raises, and the questions to investigate yourself. Record your own rating below each one; it replaces the machine suggestion everywhere.</p>
+{% for c in checklist %}
+<div class="card" id="{{ c.aspect }}">
+  <div class="row" style="align-items:flex-start">
+    <div style="flex:3"><h3>{{ loop.index }}. {{ c.title }}</h3><div class="small muted">{{ c.guide }}</div></div>
+    <div style="flex:1;text-align:right"><span class="badge r-{{ c.rating or '' }}">{{ (c.rating or 'not rated')|replace('_',' ') }}</span><div class="small muted">{{ c.source or '' }}</div></div>
+  </div>
+  {% if c.rationale %}<p class="small"><b>Found in the text:</b> {{ c.rationale }}</p>{% endif %}
+  {% for eid in c.evidence_ids %}{% set e = evidence.get(eid) %}{% if e %}<div class="small muted">E{{ eid }} · p.{{ e.page }}: “{{ (e.snippet or e.value or '')[:220] }}”</div>{% endif %}{% endfor %}
+  {% if c.paper_questions %}<p class="small" style="margin-bottom:2px"><b>This paper raises:</b></p><ul class="cq small">{% for q in c.paper_questions %}<li>{{ q.question }}</li>{% endfor %}</ul>{% endif %}
+  <details class="small"><summary><b>Questions to investigate independently</b> ({{ c.questions|length }})</summary><ul class="cq">{% for q in c.questions %}<li>{{ q }}</li>{% endfor %}</ul></details>
+  <form method="post" action="/r/{{ name }}/study/{{ sid }}/rate" class="row small" style="margin-top:8px">
+    <input type="hidden" name="aspect" value="{{ c.aspect }}">
+    <select name="rating" style="flex:0 0 150px">{% for v in ratings %}<option value="{{ v }}" {% if v == c.rating %}selected{% endif %}>{{ v|replace('_',' ') }}</option>{% endfor %}</select>
+    <input type="text" name="rationale" placeholder="Your reason" style="flex:3">
+    <input type="text" name="evidence" placeholder="Evidence ids, e.g. 12,15" value="{{ c.evidence_ids|join(',') }}" style="flex:1">
+    <input type="text" name="reviewer" class="reviewer" placeholder="Your name" required style="flex:1">
+    <button type="submit" style="flex:0 0 auto">Save</button>
+  </form>
+</div>
+{% endfor %}
+<script>
+const k = "slr-reviewer";
+document.querySelectorAll("input.reviewer").forEach(el => {
+  el.value = localStorage.getItem(k) || "";
+  el.addEventListener("change", () => localStorage.setItem(k, el.value));
+});
+</script>
+{% endblock %}

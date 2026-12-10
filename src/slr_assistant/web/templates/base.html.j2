@@ -11,7 +11,7 @@
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
 header{display:flex;align-items:center;gap:18px;padding:12px 24px;border-bottom:1px solid var(--line);background:var(--card);position:sticky;top:0;z-index:5}
-header .brand{font-weight:650;color:var(--ink)}header nav{display:flex;gap:14px;flex-wrap:wrap}
+header .brand{font-weight:650;color:var(--ink)}header nav{display:flex;gap:14px;flex-wrap:wrap}header nav a.on{font-weight:650;color:var(--ink);border-bottom:2px solid var(--accent)}
 header .ver{margin-left:auto;color:var(--muted);font-size:12px}
 main{max-width:1100px;margin:0 auto;padding:24px}
 h1{font-size:24px;margin:0 0 4px}h2{font-size:18px;margin:28px 0 10px}h3{font-size:15px;margin:0 0 6px}
@@ -34,6 +34,9 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;p
 .d-include{color:var(--inc)}.d-exclude{color:var(--exc)}.d-unclear{color:var(--unc)}.d-conflict{color:var(--exc);font-weight:600}.d-pending{color:var(--muted)}
 .badge{display:inline-block;padding:1px 8px;border-radius:5px;font-size:12px;font-weight:600;border:1px solid currentColor}
 pre.log{background:#111;color:#d6d6d6;padding:12px;border-radius:8px;max-height:60vh;overflow:auto;font-size:12.5px;white-space:pre-wrap}
+.r-met{background:#dcfce7;color:#14532d}.r-partly{background:#fef9c3;color:#713f12}.r-not_met{background:#fee2e2;color:#7f1d1d}.r-not_reported{background:#f1f5f9;color:#334155}.r-not_assessable{background:#e0e7ff;color:#312e81}
+.empty{background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:10px 14px;color:#78350f;margin:0 0 12px}
+ul.cq{margin:4px 0 6px 18px;padding:0}details summary{cursor:pointer}
 .error{background:#fdecea;color:#8a1c14;border:1px solid #f5c2bd;border-radius:8px;padding:10px 12px}
 @media (prefers-color-scheme:dark){.error{background:#3b1714;color:#ffb4ab;border-color:#6b2a24}}
 </style>
@@ -42,7 +45,12 @@ pre.log{background:#111;color:#d6d6d6;padding:12px;border-radius:8px;max-height:
 <body>
 <header>
   <a class="brand" href="/">SLR Assistant</a>
-  <nav>{% block nav %}{% endblock %}</nav>
+  <nav>{% block nav %}<a href="/"{% if active == 'reviews' %} class="on"{% endif %}>Reviews</a>{% if name %}
+    <a href="/r/{{ name }}"{% if active == 'overview' %} class="on"{% endif %}>Overview</a>
+    <a href="/r/{{ name }}/screen"{% if active == 'screen' %} class="on"{% endif %}>Screen</a>
+    <a href="/r/{{ name }}/findings"{% if active == 'findings' %} class="on"{% endif %}>Findings &amp; checklist</a>
+    <a href="/r/{{ name }}/protocol"{% if active == 'protocol' %} class="on"{% endif %}>Protocol</a>
+    <a href="/r/{{ name }}/report">Report</a>{% endif %}{% endblock %}</nav>
   <span class="ver">v{{ version }} · local only</span>
 </header>
 <main>{% block main %}{% endblock %}</main>

@@ -17,9 +17,11 @@ def ratings(store, sid):
 def test_weak_paper_ratings_and_questions(loaded):
     s, sid = loaded["store"], loaded["ids"]["a"]["study"]
     r = ratings(s, sid)
-    assert r["split_unit"] == "partly" and r["leakage"] == "not_met" and r["independent_test"] == "not_met"
-    assert r["baseline_fairness"] == "partly" and r["uncertainty"] == "met" and r["artifacts"] == "partly"
-    assert r["ablations"] == "not_reported"  # sections were read, nothing found
+    assert r["data_leakage"] == "not_met" and r["experimental_design"] == "not_met"
+    assert r["methodological_validity"] == "not_met"
+    assert r["baseline_selection"] == "partly" and r["statistical_significance"] == "met" and r["reproducibility"] == "partly"
+    assert r["ablation_studies"] == "not_reported"  # sections were read, nothing found
+    assert r["research_novelty"] in ("partly", "not_reported")  # a machine never settles novelty
     qs = [q["question"] for q in s.query("SELECT question FROM reviewer_question WHERE study_id=?", (sid,))]
     assert any("30,000" in q and "5,000 base documents" in q and "Where is this control documented" in q for q in qs)
     assert any(q.startswith("F1 = 0.962") for q in qs), qs
@@ -28,8 +30,8 @@ def test_weak_paper_ratings_and_questions(loaded):
 def test_strong_paper_ratings(loaded):
     s, sid = loaded["store"], loaded["ids"]["b"]["study"]
     r = ratings(s, sid)
-    for k in ("split_unit", "leakage", "independent_test", "baseline_fairness", "metric_threshold", "uncertainty",
-              "ablations", "artifacts", "generalisability"):
+    for k in ("data_leakage", "experimental_design", "baseline_selection", "evaluation_metrics",
+              "statistical_significance", "ablation_studies", "reproducibility"):
         assert r[k] == "met", k
     qs = s.query("SELECT question FROM reviewer_question WHERE study_id=?", (sid,))
     assert not any("base documents" in q["question"] for q in qs)  # split unit already documented
@@ -60,21 +62,21 @@ def test_not_assessable_without_full_text(store, pdfs):
 def test_human_rating_rules_and_precedence(loaded):
     s, sid = loaded["store"], loaded["ids"]["a"]["study"]
     with pytest.raises(ValueError, match="locator"):
-        A.rate(s, sid, "leakage", "met", "alim")
+        A.rate(s, sid, "data_leakage", "met", "alim")
     with pytest.raises(ValueError, match="reserved"):
-        A.rate(s, sid, "leakage", "not_reported", "auto")
+        A.rate(s, sid, "data_leakage", "not_reported", "auto")
     with pytest.raises(ValueError):
         A.rate(s, sid, "nonsense", "met", "alim", evidence_ids=[1])
     other = s.scalar("SELECT id FROM evidence WHERE study_id != ? LIMIT 1", (sid,))
     with pytest.raises(ValueError, match="does not belong"):
-        A.rate(s, sid, "leakage", "met", "alim", evidence_ids=[other])
+        A.rate(s, sid, "data_leakage", "met", "alim", evidence_ids=[other])
     ev = s.scalar("SELECT id FROM evidence WHERE study_id=? AND field='random_split'", (sid,))
-    A.rate(s, sid, "leakage", "not_met", "alim", "random split over variants", [ev])
-    assert A.final_ratings(s, sid)["leakage"]["source"] == "human"
-    A.rate(s, sid, "leakage", "partly", "rina", "some control", [ev])
-    assert A.final_ratings(s, sid)["leakage"]["source"] == "human_conflict"
-    A.rate(s, sid, "leakage", "not_met", "adjudicator:budi", "adjudicated", [ev])
-    f = A.final_ratings(s, sid)["leakage"]
+    A.rate(s, sid, "data_leakage", "not_met", "alim", "random split over variants", [ev])
+    assert A.final_ratings(s, sid)["data_leakage"]["source"] == "human"
+    A.rate(s, sid, "data_leakage", "partly", "rina", "some control", [ev])
+    assert A.final_ratings(s, sid)["data_leakage"]["source"] == "human_conflict"
+    A.rate(s, sid, "data_leakage", "not_met", "adjudicator:budi", "adjudicated", [ev])
+    f = A.final_ratings(s, sid)["data_leakage"]
     assert f["source"] == "adjudicated" and f["rating"] == "not_met"
 
 

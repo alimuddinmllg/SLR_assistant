@@ -16,7 +16,7 @@ snippet, with a verification status. It runs fully locally; a local model (Ollam
 | Screen | Machine suggestions, human decisions, dual review, Cohen's kappa, adjudication, bottom-of-ranking audit sample, suggestion recall | Suggestions never count as decisions; full-text exclusions need a reason |
 | Read | Structure-aware PDF reader: sections, ruled / booktabs / borderless tables, tables split across pages, two-column layout | Hidden text (white, tiny, off-page) and instruction-like passages are flagged and kept out of extraction |
 | Extract | Metrics from tables and text, each with a result passport (task, dataset, split, unit, test independence, metric definition, threshold, system); methodological facts; optional local-LLM facts | Every entry is re-located at its locator; a model's item is dropped unless its quote is found verbatim on the cited page |
-| Appraise | 12-aspect checklist (REFORMS-based), reviewer questions specific to the paper | Not reported (read, not stated) vs Not assessable (not readable); substantive ratings need evidence ids |
+| Appraise | 12-aspect peer-review checklist (research novelty, literature review, methodological validity, data leakage, dataset bias, baseline selection, experimental design, ablation studies, statistical significance, reproducibility, evaluation metrics, generalisability), with questions this paper raises and standing questions for a reviewer to investigate independently | Not reported (read, not stated) vs Not assessable (not readable); substantive ratings need evidence ids |
 | Compare | Comparability blocks, pair verdicts (direct / conditional / narrative only), conflicts with recorded explanations, coverage map | Results are compared only inside blocks (no all-pairs explosion) |
 | Gaps | Gap cards (population, condition, comparator, outcome; nearest studies; counter-evidence; search coverage; minimum experiment; closure condition; status) and the opportunity map (pursue now / quick win / partner or fund / skip) | Counter-evidence search before a gap is believed; placements show their reasons |
 | Export | Evidence-linked HTML report, SLR matrix CSV, BibTeX, PRISMA 2020 flow (SVG + counts with consistency checks), PRISMA-S search log, synthesis with `[E12]` links, AI-use statement, open-data bundle | A reviewer correction flags every claim and gap card that depends on the entry |
@@ -30,7 +30,7 @@ conda activate slr
 git clone https://github.com/alimuddinmllg/SLR_assistant.git
 cd SLR_assistant
 pip install -e ".[dev]"
-pytest                      # 140 tests, about 40 s
+pytest                      # 147 tests, about 40 s
 python examples\demo.py demo_out
 start demo_out\export\report.html
 ```
@@ -44,6 +44,17 @@ Optional:
 * OCR for scanned PDFs: install Tesseract and pass `--ocr`.
 * OpenAlex API key (free, strongly recommended since 2026: about 10x the daily budget without one): get it at openalex.org, then `setx OPENALEX_API_KEY yourkey`. Semantic Scholar key: `setx S2_API_KEY yourkey`. The keys are sent but never logged.
 * Live API checks from your machine: `pytest -m live`.
+
+## Where to find the results
+
+| What | In `slr web` | In the report |
+|---|---|---|
+| Summary of included studies with the 12-aspect checklist | **Findings & checklist** → Included studies (click a study for its checklist) | Included studies (summary), and one card per study |
+| Critical questions for a human reviewer | each study's page, under every aspect | per study, and the full checklist section |
+| Comparison of results | Findings → Comparison | Comparison, Coverage map |
+| Research gaps and opportunity map | Findings → Research gaps (press **Suggest gaps**) | Gaps and opportunity map |
+
+These sections fill from full texts. A review started from a topic has titles and abstracts only: press **Fetch open-access PDFs & appraise** on the Findings page (or `slr fetch-pdfs`), or upload PDFs, and screen papers so they count as included. When a section is empty, the report and the Findings page say what fills it.
 
 ## Web interface
 
@@ -206,5 +217,7 @@ src/slr_assistant/
 * Term mining reads titles and abstracts only; Scopus/WoS/IEEE/ACM have no free API here, so their query strings are printed by `slr protocol queries` for you to run and import.
 * Without an OpenAlex API key the free daily budget covers roughly one full expansion run (about 70 search requests); set `OPENALEX_API_KEY` for more.
 * PDF parsing uses PyMuPDF heuristics. Complex multi-level headers and figure-embedded results may need a reviewer correction; the verifier rejects anything it cannot re-locate.
-* The 12-aspect checklist is the REFORMS-based draft from the proposal deck; replace it in `models.py` if your earlier list differs.
+* The 12-aspect checklist and its critical questions live in `models.py` (`APPRAISAL_ASPECTS`, `ASPECT_FACTS`, `CRITICAL_QUESTIONS`). Machine ratings only report what the text states; novelty, literature review and methodological validity are never rated better than "partly" by the machine. Reviews made before v1.1 are migrated when opened: human ratings move to the new aspect names, machine ratings are regenerated by `slr appraise`.
+* Gap suggestions (`slr gap suggest`) are starting points drafted from common appraisal weaknesses; each is marked needs review. Feasibility on the opportunity map uses the datasets and GPU you record in the protocol's `project_resources`.
+* `slr fetch-pdfs` downloads only open-access PDFs (arXiv and links the sources mark as open); publisher sites that block automated downloads are skipped and listed.
 * Gate thresholds (kappa 0.6, recall 0.95, 3 databases, 90-day search freshness) are proposals; change them with `gate_config` in the `meta` table.

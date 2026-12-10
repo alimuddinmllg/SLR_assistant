@@ -226,6 +226,29 @@ def _job_pdfs(ws: Workspace, job: Job, topic: str | None, files: list[Path], opt
         s.close()
 
 
+def _job_fetch(ws: Workspace, job: Job, limit: int, backend_factory: Callable[[], Any],
+               client_factory: Callable[[], Any]) -> None:
+    from ..export.journal import export_journal
+    from ..export.report import export_all
+    from ..fetch import fetch_and_read
+    from ..gaps import suggest_gaps
+
+    s = Store(ws.db_path(job.review))
+    try:
+        job.write(f"fetching up to {limit} open-access PDFs (most relevant first)")
+        res = fetch_and_read(s, ws.pdf_dir(job.review), client_factory(), limit=limit, log=job.write)
+        job.write(f"read {len(res['read'])}, could not get {len(res['failed'])}")
+        if res["read"]:
+            job.write("suggesting gap cards")
+            suggest_gaps(s, log=job.write)
+        job.write("writing the report")
+        export_all(s, ws.export_dir(job.review))
+        export_journal(s, ws.export_dir(job.review))
+        job.result = res
+    finally:
+        s.close()
+
+
 def _default_backend() -> Any:
     from ..llm.backend import OllamaBackend
 
@@ -303,7 +326,7 @@ def create_app(workspace: str | Path = ".", backend_factory: Callable[[], Any] |
 
     @app.get("/", response_class=HTMLResponse)
     def index() -> HTMLResponse:
-        return render("index.html.j2", reviews=ws.reviews(), workspace=str(ws.root),
+        return render("index.html.j2", active="reviews", reviews=ws.reviews(), workspace=str(ws.root),
                       jobs=sorted((j.as_dict() for j in jobs.values()), key=lambda j: j["started"], reverse=True)[:10])
 
     @app.post("/reviews/topic")
@@ -351,7 +374,7 @@ def create_app(workspace: str | Path = ".", backend_factory: Callable[[], Any] |
         job = jobs.get(job_id)
         if not job:
             raise HTTPException(404, "no such job (the server was restarted?)")
-        return render("job.html.j2", job=job.as_dict())
+        return render("job.html.j2", job=job.as_dict(), name=job.review)
 
     @app.get("/api/jobs/{job_id}")
     def job_api(job_id: str) -> JSONResponse:
@@ -369,7 +392,7 @@ def create_app(workspace: str | Path = ".", backend_factory: Callable[[], Any] |
             s.close()
         running = [j.as_dict() for j in jobs.values() if j.review == name and j.status == "running"]
         has_report = (ws.export_dir(name) / "report.html").exists()
-        return render("review.html.j2", name=name, s=summary, running=running, has_report=has_report,
+        return render("review.html.j2", active="overview", name=name, s=summary, running=running, has_report=has_report,
                       has_journal=(ws.export_dir(name) / "prisma_2020_checklist.md").exists())
 
     @app.get("/r/{name}/screen", response_class=HTMLResponse)
@@ -383,7 +406,7 @@ def create_app(workspace: str | Path = ".", backend_factory: Callable[[], Any] |
             counts = {k: len(v) for k, v in S.stage_summary(s, stage).items() if isinstance(v, list)}
         finally:
             s.close()
-        return render("screen.html.j2", name=name, rows=rows, stage=stage, show=show, rq=rq, counts=counts,
+        return render("screen.html.j2", active="screen", name=name, rows=rows, stage=stage, show=show, rq=rq, counts=counts,
                       protocol=summary["protocol"], decisions=[d.value for d in Decision])
 
     @app.post("/api/r/{name}/decide")
@@ -413,7 +436,7 @@ def create_app(workspace: str | Path = ".", backend_factory: Callable[[], Any] |
         finally:
             s.close()
         text = json.dumps(lv["content"], indent=2, ensure_ascii=False) if lv else ""
-        return render("protocol.html.j2", name=name, version=lv, text=text, error=error)
+        return render("protocol.html.j2", active="protocol", name=name, version=lv, text=text, error=error)
 
     @app.post("/r/{name}/protocol")
     def protocol_save(name: str, content: str = Form(...), note: str = Form("")) -> Response:
@@ -424,7 +447,7 @@ def create_app(workspace: str | Path = ".", backend_factory: Callable[[], Any] |
         except Exception as e:
             lv = P.latest_version(s)
             s.close()
-            return render("protocol.html.j2", name=name, version=lv, text=content, error=str(e)[:500])
+            return render("protocol.html.j2", active="protocol", name=name, version=lv, text=content, error=str(e)[:500])
         s.close()
         return RedirectResponse(f"/r/{name}", status_code=303)
 
@@ -449,17 +472,134 @@ def create_app(workspace: str | Path = ".", backend_factory: Callable[[], Any] |
             export_journal(s, ws.export_dir(name))
         finally:
             s.close()
-        return RedirectResponse(f"/r/{name}/files/report.html", status_code=303)
+        return RedirectResponse(f"/r/{name}/report", status_code=303)
+
+    def report_with_menu(name: str, p: Path) -> HTMLResponse:
+        """The exported report, served with the app's menu on top so every page links back."""
+        bar = env.get_template("menu_bar.html.j2").render(name=name)
+        html = p.read_text(encoding="utf-8")
+        html = re.sub(r"<body([^>]*)>", lambda m: f"<body{m.group(1)}>" + bar, html, count=1)
+        return HTMLResponse(html)
+
+    @app.get("/r/{name}/report", response_class=HTMLResponse)
+    def view_report(name: str) -> Response:
+        ws.db_path(name)
+        p = ws.export_dir(name) / "report.html"
+        if not p.exists():
+            return build_report(name)
+        return report_with_menu(name, p)
 
     @app.get("/r/{name}/files/{fname}")
-    def export_file(name: str, fname: str) -> FileResponse:
+    def export_file(name: str, fname: str) -> Response:
         ws.db_path(name)  # validates the name
         if fname not in EXPORT_FILES:
             raise HTTPException(404, "not an export file")
         p = ws.export_dir(name) / fname
         if not p.exists():
             raise HTTPException(404, "not exported yet: press 'Build report' first")
+        if fname == "report.html":
+            return report_with_menu(name, p)
         return FileResponse(p)
+
+    # ---------------------------------------------------------------- findings, per-study checklist
+
+    @app.get("/r/{name}/findings", response_class=HTMLResponse)
+    def findings_page(name: str) -> HTMLResponse:
+        from ..appraisal import critical_questions, final_ratings
+        from ..compare import comparison_blocks, conflicts
+        from ..export.prisma import flow_counts
+        from ..export.report import _included_study_ids, _primary_report, review_status
+        from ..gaps import opportunity_map
+        from ..models import APPRAISAL_ASPECTS
+
+        s = ws.open(name)
+        try:
+            sids = _included_study_ids(s)
+            studies = []
+            for sid in sids:
+                rep = _primary_report(s, sid)
+                studies.append({"study_id": sid, "title": rep.get("title"), "year": rep.get("year"),
+                                "venue": rep.get("venue"), "ratings": final_ratings(s, sid),
+                                "n_metrics": s.scalar("SELECT count(*) FROM evidence WHERE study_id=? AND kind='metric' "
+                                                      "AND status IN ('auto_verified','human_confirmed')", (sid,))})
+            blocks = comparison_blocks(s, sids)
+            for b in blocks:
+                b["entries"] = [e for i in b["evidence_ids"] if (e := s.get("evidence", i))]
+            gaps = s.query("SELECT * FROM gap_card ORDER BY id")
+            ctx = {"st": review_status(s, flow_counts(s), len(sids), len(gaps)), "studies": studies, "blocks": blocks,
+                   "conflicts": conflicts(s), "gaps": gaps, "opp": opportunity_map(s),
+                   "checklist": critical_questions(s), "aspects": APPRAISAL_ASPECTS,
+                   "title": P.current_protocol(s).title if P.latest_version(s) else name,
+                   "no_resources": bool(P.latest_version(s)) and not P.current_protocol(s).project_resources}
+        finally:
+            s.close()
+        quadrants = [("pursue_now", "Pursue now", "strong gap, feasible with your resources"),
+                     ("quick_win", "Quick win", "smaller gap, easy to test"),
+                     ("partner_or_fund", "Partner or fund", "strong gap, needs data or compute you lack"),
+                     ("not_investigated", "Not investigated", "run slr gap investigate"),
+                     ("skip", "Skip", "weak, answered or rejected")]
+        running = [j.as_dict() for j in jobs.values() if j.review == name and j.status == "running"]
+        return render("findings.html.j2", active="findings", name=name, quadrants=quadrants, running=running, **ctx)
+
+    @app.get("/r/{name}/study/{sid}", response_class=HTMLResponse)
+    def study_page(name: str, sid: int) -> HTMLResponse:
+        from ..appraisal import critical_questions
+        from ..export.report import _included_study_ids, _primary_report
+        from ..models import Rating
+
+        s = ws.open(name)
+        try:
+            rep = _primary_report(s, sid)
+            if not rep:
+                raise HTTPException(404, "no such study")
+            checklist = critical_questions(s, sid)
+            ids = {i for c in checklist for i in c["evidence_ids"]}
+            evidence = {i: e for i in ids if (e := s.get("evidence", i))}
+            metrics = s.query("SELECT * FROM evidence WHERE study_id=? AND kind='metric' AND status IN "
+                              "('auto_verified','human_confirmed') ORDER BY page, id", (sid,))
+            has_text = bool(s.scalar("SELECT count(*) FROM document d JOIN report r ON r.id=d.report_id "
+                                     "WHERE r.study_id=?", (sid,)))
+            order = _included_study_ids(s)
+        finally:
+            s.close()
+        i = order.index(sid) if sid in order else -1
+        return render("study.html.j2", active="findings", name=name, sid=sid, rep=rep, checklist=checklist,
+                      evidence=evidence, metrics=metrics, has_text=has_text, ratings=[r.value for r in Rating],
+                      prev_sid=order[i - 1] if i > 0 else None,
+                      next_sid=order[i + 1] if 0 <= i < len(order) - 1 else None)
+
+    @app.post("/r/{name}/study/{sid}/rate")
+    def study_rate(name: str, sid: int, aspect: str = Form(...), rating: str = Form(...), reviewer: str = Form(...),
+                   rationale: str = Form(""), evidence: str = Form("")) -> RedirectResponse:
+        from ..appraisal import rate
+
+        ids = [int(x) for x in re.findall(r"\d+", evidence)]
+        s = ws.open(name)
+        try:
+            rate(s, sid, aspect, rating, reviewer.strip(), rationale.strip(), ids)
+        except ValueError as e:
+            raise HTTPException(400, str(e)) from e
+        finally:
+            s.close()
+        return RedirectResponse(f"/r/{name}/study/{sid}#{aspect}", status_code=303)
+
+    @app.post("/r/{name}/fetch")
+    def fetch_pdfs(name: str, limit: int = Form(10)) -> RedirectResponse:
+        ws.db_path(name)
+        job = Job("fetch-pdfs", name)
+        start(job, _job_fetch, max(1, min(limit, 50)))
+        return RedirectResponse(f"/jobs/{job.id}", status_code=303)
+
+    @app.post("/r/{name}/gaps/suggest")
+    def gaps_suggest(name: str) -> RedirectResponse:
+        from ..gaps import suggest_gaps
+
+        s = ws.open(name)
+        try:
+            suggest_gaps(s)
+        finally:
+            s.close()
+        return RedirectResponse(f"/r/{name}/findings#gaps", status_code=303)
 
     @app.get("/healthz")
     def health() -> dict[str, Any]:

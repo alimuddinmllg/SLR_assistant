@@ -69,7 +69,7 @@ The stages run in this order; each writes to the SQLite store:
 8. **Extract** (`extract/pipeline.py`) — table metrics + text metrics → `evidence` table; every entry is re-verified at its locator before export
 9. **LLM extraction** (`llm/`) — optional Ollama backend; model returns JSON only; application verifies every quoted snippet before accepting it
 10. **Evidence Registry** (`registry.py`) — `add_evidence`, `verify_evidence`, `confirm_evidence`, `correct_evidence`; staleness propagates to all dependent claims/gaps/appraisals via the `dependency` table
-11. **Appraisal** (`appraisal.py`) — 12-aspect REFORMS-based checklist defined in `models.APPRAISAL_ASPECTS`
+11. **Appraisal** (`appraisal.py`) — the review team's 12-aspect checklist in `models.APPRAISAL_ASPECTS`; each aspect is rated from extracted facts (`models.ASPECT_FACTS`, fact names = `extract/facts.py` cue fields), judgement aspects capped at "partly"; `critical_questions()` adds `models.CRITICAL_QUESTIONS` plus paper-specific `reviewer_question` rows. Schema v2 migrates old aspect keys (`models.LEGACY_ASPECTS`). `fetch.py` (`slr fetch-pdfs`) downloads open-access PDFs then ingests/extracts/appraises; `gaps.suggest_gaps` drafts gap cards from common weaknesses
 12. **Compare / Gaps / Claims** (`compare.py`, `gaps.py`, `claims.py`) — comparability blocks, gap cards (PICO-style), synthesis claims with `[E…]` locators
 13. **Gate** (`gate.py`) — 8 submission-ready checks; never blocks a draft export, only withholds the "submission-ready" label
 14. **Export** (`export/`) — Jinja2 HTML report, CSV matrix, BibTeX, PRISMA 2020 SVG flow, PRISMA-S search log, AI-use statement, open-data bundle; `export/journal.py` (`slr export journal`, also run by the web report button) adds the PRISMA 2020 checklist, the characteristics table (LaTeX/Word/Markdown/CSV; the .docx is written by a small built-in writer, no python-docx), the risk-of-bias traffic-light SVG, the per-database search appendix and the data availability statement. It is kept apart from `report.py` on purpose
@@ -88,7 +88,7 @@ Concept blocks are OR-within / AND-between. `slr terms expand` runs in order: (1
 
 ### Web interface (`web/`)
 
-`slr web` serves `web/app.py:create_app(workspace)` with uvicorn on 127.0.0.1. Each `*.slr.sqlite` in the workspace is a review (name = file stem, must be a slug). Long steps run as in-process background `Job`s (`run_jobs_inline=True` in tests). A middleware rejects non-local Host/Origin headers. Templates are in `web/templates/*.j2` (autoescaped; use the `tojson` filter for values inside `<script>`). Tests use FastAPI's TestClient with respx-mocked APIs and `StaticBackend`.
+`slr web` serves `web/app.py:create_app(workspace)` with uvicorn on 127.0.0.1. Each `*.slr.sqlite` in the workspace is a review (name = file stem, must be a slug). Long steps run as in-process background `Job`s (`run_jobs_inline=True` in tests). A middleware rejects non-local Host/Origin headers. Every page shares the menu in `base.html.j2` (pass `name` and `active`); the exported report is served at `/r/{name}/report` with `menu_bar.html.j2` injected. `/r/{name}/findings` and `/r/{name}/study/{sid}` show studies, comparison, gaps and the per-paper checklist with a rating form. Templates are in `web/templates/*.j2` (autoescaped; use the `tojson` filter for values inside `<script>`). Tests use FastAPI's TestClient with respx-mocked APIs and `StaticBackend`.
 
 ### CLI structure (`cli.py`)
 

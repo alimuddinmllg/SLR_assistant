@@ -444,6 +444,39 @@ def questions(study_id: int) -> None:
     out(store().query("SELECT * FROM reviewer_question WHERE study_id=?", (study_id,)))
 
 
+@app.command()
+def checklist(study_id: Optional[int] = typer.Argument(None, help="omit for the standing questions only")) -> None:
+    """The 12-aspect peer-review checklist: rating, paper-specific questions and questions to investigate yourself."""
+    for i, c in enumerate(A.critical_questions(store(), study_id), 1):
+        typer.echo(f"\n{i}. {c['title']}" + (f"  [{c['rating']} · {c['source']}]" if c["rating"] else ""))
+        typer.echo(f"   {c['guide']}")
+        if c["rationale"]:
+            typer.echo(f"   found: {c['rationale']}")
+        for q in c["paper_questions"]:
+            typer.echo(f"   * this paper: {q['question']}")
+        for q in c["questions"]:
+            typer.echo(f"   - {q}")
+
+
+@app.command("fetch-pdfs")
+def fetch_pdfs(limit: int = typer.Option(10, help="How many papers"),
+               out_dir: Path = typer.Option(None, help="Where PDFs are saved (default <db>_pdfs)"),
+               llm: Optional[str] = typer.Option(None, help="Ollama model to assist extraction")) -> None:
+    """Download open-access PDFs of the most relevant papers, then read, extract, appraise and re-rank."""
+    from .fetch import fetch_and_read
+    from .search.http import PoliteClient
+
+    s = store()
+    backend = None
+    if llm:
+        from .llm.backend import OllamaBackend
+
+        backend = OllamaBackend(model=llm)
+    folder = out_dir or Path(str(s.path).replace(".slr.sqlite", "") + "_pdfs")
+    out(fetch_and_read(s, folder, PoliteClient(min_interval={"arxiv.org": 3.0}), limit=limit, backend=backend,
+                       log=lambda m: typer.echo(m, err=True)))
+
+
 @app.command("appraisal-kappa")
 def appraisal_kappa(reviewer1: str, reviewer2: str) -> None:
     out(A.appraisal_kappa(store(), reviewer1, reviewer2))
@@ -586,6 +619,13 @@ def gap_status(gap_id: int, status: str, reviewer: str = typer.Option(...), note
 def gap_map() -> None:
     """Opportunity map: pursue now / quick win / partner or fund / skip."""
     out(G.opportunity_map(store()))
+
+
+@gap_app.command("suggest")
+def gap_suggest(min_share: float = typer.Option(0.5, help="Share of appraised studies weak on an aspect")) -> None:
+    """Draft candidate gap cards from appraisal weaknesses across the read full texts (marked needs review)."""
+    ids = G.suggest_gaps(store(), min_share=min_share, log=lambda m: typer.echo(m, err=True))
+    out(G.opportunity_map(store()) if ids else {"suggested": 0, "hint": "read some full texts first (slr fetch-pdfs)"})
 
 
 # ------------------------------------------------------------------------------ claims

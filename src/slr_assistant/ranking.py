@@ -20,8 +20,9 @@ from .protocol import current_protocol, keywords
 from .text import BM25, tfidf_vectors, tokens
 
 DIMENSIONS = ("relevance", "recency", "novelty", "evidence_strength", "project_potential")
-STRENGTH_ASPECTS = ("split_unit", "leakage", "independent_test", "baseline_fairness", "metric_threshold", "uncertainty",
-                    "artifacts")
+STRENGTH_ASPECTS = ("methodological_validity", "data_leakage", "dataset_bias", "baseline_selection",
+                    "experimental_design", "statistical_significance", "reproducibility", "evaluation_metrics",
+                    "generalisability")
 RATING_VALUE = {"met": 1.0, "partly": 0.5, "not_met": 0.0, "not_reported": 0.0}
 
 
@@ -172,7 +173,7 @@ def rank_all(store: Store, today: date | None = None) -> dict[str, int]:
             sc += 0.25
             reasons.append("uses a dataset we have: " + ", ".join(matched_ds))
         fr = final_ratings(store, r["study_id"])
-        weak = [a for a in ("split_unit", "leakage", "independent_test", "baseline_fairness")
+        weak = [a for a in ("data_leakage", "experimental_design", "baseline_selection", "generalisability")
                 if fr.get(a, {}).get("rating") in ("partly", "not_met", "not_reported")]
         if weak and metrics:
             sc += 0.2

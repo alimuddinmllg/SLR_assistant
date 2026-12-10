@@ -13,7 +13,7 @@ from typing import Any
 from jinja2 import Environment, select_autoescape
 
 from .. import __version__
-from ..appraisal import final_ratings
+from ..appraisal import critical_questions, final_ratings
 from ..claims import traceability
 from ..compare import comparison_blocks, conflicts, coverage_map
 from ..db import Store, now
@@ -157,23 +157,36 @@ th{background:#f1f5f9}.ok{color:#047857;font-weight:600}.bad{color:#b91c1c;font-
 a.ev{font-size:11px;background:#e0f2fe;border-radius:3px;padding:0 3px;text-decoration:none;color:#075985}
 .q{display:grid;grid-template-columns:1fr 1fr;gap:10px}.q div{border-radius:8px;padding:10px;background:#fff;border:1px solid #e2e8f0}
 .flag{color:#b45309}code{font-size:12px}
+nav.toc{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px;margin:10px 0}nav.toc a{color:#1d4ed8;text-decoration:none}
+.empty{background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:10px 14px;color:#78350f}
+details{margin:4px 0}details summary{cursor:pointer}ul.cq{margin:4px 0 8px 18px;padding:0}ul.cq li{margin:2px 0}
+td.asp{width:210px}
 </style></head><body><main>
 <h1>{{ title }}</h1>
 <p class="muted">Generated {{ generated }} by slr-assistant {{ version }} · mode: {{ mode }} · protocol v{{ protocol_version }}{% if frozen %} (frozen){% endif %}</p>
+<nav class="toc"><b>Contents:</b> <a href="#status">Where this review stands</a> <a href="#gate">Gate</a> <a href="#prisma">PRISMA flow</a>
+<a href="#studies">Included studies (summary)</a> <a href="#checklist">12-aspect checklist per paper</a> <a href="#comparison">Comparison</a>
+<a href="#coverage">Coverage map</a> <a href="#gaps">Gaps and opportunity map</a> <a href="#questions">Reviewer questions</a> <a href="#evidence">Evidence</a></nav>
+
+<h2 id="status">Where this review stands</h2>
+<table><tr><th>Records found</th><th>Papers (after duplicates)</th><th>Screened (title/abstract)</th><th>Included</th><th>Included with full text read</th><th>Gap cards</th></tr>
+<tr><td>{{ status.records }}</td><td>{{ status.papers }}</td><td>{{ status.screened }} / {{ status.papers }}</td><td>{{ status.included }}</td><td>{{ status.with_text }}</td><td>{{ status.gaps }}</td></tr></table>
+{% if status.next %}<div class="empty"><b>Why some sections below are empty, and what fills them:</b><ol>{% for n in status.next %}<li>{{ n }}</li>{% endfor %}</ol></div>{% endif %}
 
 <div class="card"><b>Research questions</b><ol>{% for q in protocol.research_questions %}<li>{{ q }}</li>{% endfor %}</ol>
 <b>Inclusion:</b> {{ protocol.inclusion_criteria|join('; ') or '—' }}<br><b>Exclusion:</b> {{ protocol.exclusion_criteria|join('; ') or '—' }}</div>
 
-<h2>Submission-ready gate</h2>
+<h2 id="gate">Submission-ready gate</h2>
 <p>{% if gate.submission_ready %}<span class="ok">Submission-ready</span>{% else %}<span class="bad">Not submission-ready</span> (draft export allowed){% endif %}</p>
 <table><tr><th>#</th><th>Check</th><th>Status</th><th>Detail</th></tr>
 {% for c in gate.checks %}<tr><td>{{ c.n }}</td><td>{{ c.check }}</td><td class="{{ 'ok' if c.passed else 'bad' }}">{{ 'pass' if c.passed else 'missing' }}</td><td>{{ c.detail }}</td></tr>{% endfor %}</table>
 
-<h2>PRISMA 2020 flow</h2>
+<h2 id="prisma">PRISMA 2020 flow</h2>
 <div class="card" style="overflow:auto">{{ svg|safe }}</div>
 {% if flow.checks %}<p class="flag">Count checks: {{ flow.checks|join('; ') }}</p>{% endif %}
 
-<h2>Included studies and 12-aspect appraisal</h2>
+<h2 id="studies">Included studies and 12-aspect appraisal (summary)</h2>
+{% if not studies %}<p class="empty">No included studies yet. A paper counts once a reviewer includes it (title/abstract, then full text) or, in exploration mode, once its full text has been read.</p>{% endif %}
 <table><tr><th>Study</th>{% for a in aspects %}<th title="{{ a[3] }}">{{ loop.index }}. {{ a[1] }}</th>{% endfor %}</tr>
 {% for s in studies %}<tr><td><a href="#S{{ s.study_id }}">S{{ s.study_id }}</a> {{ s.title }} ({{ s.year }})</td>
 {% for a in aspects %}{% set r = s.ratings.get(a[0]) %}<td class="r-{{ r.rating if r else '' }}">{{ (r.rating|replace('_',' ')) if r else '' }}{% if r %}<br><span class="muted">{{ r.source }}</span>{% for e in r.evidence_ids or [] %} <a class="ev" href="#E{{ e }}">E{{ e }}</a>{% endfor %}{% endif %}</td>{% endfor %}</tr>{% endfor %}</table>
@@ -182,10 +195,21 @@ a.ev{font-size:11px;background:#e0f2fe;border-radius:3px;padding:0 3px;text-deco
 {% if s.flags %}<p class="flag">Parser flags: {{ s.flags }}</p>{% endif %}
 <table><tr><th>Metric</th><th>Value</th><th>System</th><th>Dataset / column</th><th>Test</th><th>Task</th><th>Unit</th><th>Locator</th><th>Status</th></tr>
 {% for e in s.metrics %}<tr><td>{{ e.field }}</td><td>{{ e.value }}{{ '%' if e.unit=='percent' else '' }}{% if e.conditions.uncertainty %} ± {{ e.conditions.uncertainty }}{% endif %}</td><td>{{ e.conditions.model or '' }}</td><td>{{ e.conditions.dataset or e.conditions.column_context or '' }}</td><td>{{ e.conditions.test_independence or '?' }}</td><td>{{ e.conditions.task or '?' }}</td><td>{{ e.conditions.eval_unit or '?' }}</td><td><a class="ev" href="#E{{ e.id }}">E{{ e.id }}</a> p.{{ e.page }}</td><td>{{ e.status }}</td></tr>{% endfor %}</table>
-{% if s.questions %}<p><b>Reviewer questions</b></p><ul>{% for q in s.questions %}<li>{{ q.question }}</li>{% endfor %}</ul>{% endif %}
+<p id="checklist-S{{ s.study_id }}"><b>12-aspect peer-review checklist</b> <span class="muted">(rating · source · evidence; then what to check yourself)</span></p>
+<table>{% for c in s.critical %}<tr><td class="asp"><b>{{ loop.index }}. {{ c.title }}</b><br><span class="muted">{{ c.guide }}</span></td>
+<td class="r-{{ c.rating or '' }}" style="width:150px">{{ (c.rating or 'not rated')|replace('_',' ') }}<br><span class="muted">{{ c.source or '' }}</span>{% for e in c.evidence_ids %} <a class="ev" href="#E{{ e }}">E{{ e }}</a>{% endfor %}</td>
+<td>{% if c.rationale %}<span class="muted">Found: {{ c.rationale }}</span>{% endif %}
+{% if c.paper_questions %}<ul class="cq">{% for q in c.paper_questions %}<li><b>This paper:</b> {{ q.question }}</li>{% endfor %}</ul>{% endif %}
+<details><summary>Questions to investigate independently ({{ c.questions|length }})</summary><ul class="cq">{% for q in c.questions %}<li>{{ q }}</li>{% endfor %}</ul></details></td></tr>{% endfor %}</table>
 </div>{% endfor %}
 
-<h2>Comparability of results</h2>
+<h2 id="checklist">12-aspect peer-review checklist: questions for a human reviewer</h2>
+<p class="muted">The machine ratings above only show what the text states. These questions need a reviewer's own check (other sources, the code, the data), for every included paper.</p>
+<table><tr><th>Aspect</th><th>What to establish</th><th>Critical questions</th></tr>
+{% for c in checklist %}<tr><td class="asp"><b>{{ loop.index }}. {{ c.title }}</b></td><td>{{ c.guide }}</td><td><ul class="cq">{% for q in c.questions %}<li>{{ q }}</li>{% endfor %}</ul></td></tr>{% endfor %}</table>
+
+<h2 id="comparison">Comparison of results</h2>
+{% if not blocks %}<p class="empty">Nothing to compare yet: comparison needs metric values (F1, accuracy, …) read from the full texts of included studies. Add PDFs, or fetch the open-access ones.</p>{% endif %}
 <p class="muted">Results are only compared inside blocks with the same task, metric, evaluation unit, test independence and dataset.</p>
 <table><tr><th>Task</th><th>Metric</th><th>Unit</th><th>Test</th><th>Dataset</th><th>Studies</th><th>Pair verdicts</th></tr>
 {% for b in blocks %}<tr><td>{{ b.key.task }}</td><td>{{ b.key.metric }}</td><td>{{ b.key.eval_unit }}</td><td>{{ b.key.test_independence }}</td><td>{{ b.key.dataset }}</td><td>{{ b.studies|join(', ') }}</td>
@@ -193,12 +217,13 @@ a.ev{font-size:11px;background:#e0f2fe;border-radius:3px;padding:0 3px;text-deco
 
 {% if conflicts %}<h2>Conflicting findings</h2>{% for c in conflicts %}<div class="card">{{ c.metric }} on {{ c.dataset }} ({{ c.task }}): {{ c.values }}{% for e in c.evidence_ids %} <a class="ev" href="#E{{ e }}">E{{ e }}</a>{% endfor %}<br>Possible explanations: {{ c.explanations|join('; ') }}</div>{% endfor %}{% endif %}
 
-<h2>Coverage map</h2>
+<h2 id="coverage">Coverage map</h2>
 <table><tr><th>Dataset</th><th>Evaluation unit</th><th>Condition</th><th>Task</th><th>Studies</th></tr>
 {% for c in coverage.cells %}<tr><td>{{ c.dataset }}</td><td>{{ c.eval_unit }}</td><td>{{ c.condition }}</td><td>{{ c.task }}</td><td>{{ c.studies|join(', ') }}</td></tr>{% endfor %}</table>
 {% if coverage.uncovered %}<p class="muted">Uncovered unit × condition cells: {% for u in coverage.uncovered %}{{ u.eval_unit }} × {{ u.condition }}{{ ', ' if not loop.last }}{% endfor %}</p>{% endif %}
 
-<h2>Research gaps and opportunity map</h2>
+<h2 id="gaps">Research gaps and opportunity map</h2>
+{% if not gaps %}<p class="empty">No gap cards yet. Gap cards are testable claims (population, condition, comparator, outcome) checked against the included studies; <code>slr gap suggest</code> (or <b>Suggest gaps</b> in <code>slr web</code>) drafts them from appraisal weaknesses and uncovered evaluation conditions, and <code>slr gap create</code> adds your own. The opportunity map then places each one as pursue now, quick win, partner or fund, or skip.</p>{% endif %}
 <div class="q">{% for qn, label in quadrants %}<div><b>{{ label }}</b><ul>{% for o in opp if o.quadrant == qn %}<li>G{{ o.gap_id }} {{ o.claim }} <span class="muted">(strength {{ o.strength }}, feasibility {{ o.feasibility }}, impact {{ o.impact }}{% if o.needs_review %}, <span class="flag">needs review</span>{% endif %})</span></li>{% endfor %}</ul></div>{% endfor %}</div>
 {% for g in gaps %}<div class="card"><b>G{{ g.id }} · RQ{{ g.rq_index + 1 }} · {{ g.status|replace('_',' ') }}</b>{% if g.needs_review %} <span class="flag">needs review</span>{% endif %}<br>
 <b>Claim:</b> {{ g.claim.outcome }} of {{ g.claim.comparator }} on {{ g.claim.population }} under {{ g.claim.condition }}<br>
@@ -207,7 +232,10 @@ a.ev{font-size:11px;background:#e0f2fe;border-radius:3px;padding:0 3px;text-deco
 <b>Search coverage:</b> {{ (g.search_coverage or {}).get('sources', [])|join(', ') }}; last search {{ (g.search_coverage or {}).get('last_search') }}; full text missing for {{ ((g.search_coverage or {}).get('full_text_missing') or [])|length }} included report(s)<br>
 <b>Minimum experiment:</b> {{ g.min_experiment }}<br><b>Closure condition:</b> {{ g.closure_condition }}</div>{% endfor %}
 
-<h2>Evidence registry (cited entries)</h2>
+<h2 id="questions">Reviewer questions by paper</h2>
+{% for s in studies if s.questions %}<p><a href="#S{{ s.study_id }}">S{{ s.study_id }}</a> {{ s.title }}</p><ul class="cq">{% for q in s.questions %}<li>[{{ q.aspect|replace('_',' ') }}] {{ q.question }}</li>{% endfor %}</ul>{% else %}<p class="muted">None yet: they are generated when a paper's full text is appraised.</p>{% endfor %}
+
+<h2 id="evidence">Evidence registry (cited entries)</h2>
 <table><tr><th>ID</th><th>Study</th><th>Field</th><th>Value</th><th>Locator</th><th>Snippet</th><th>Status</th></tr>
 {% for e in evidence %}<tr id="E{{ e.id }}"><td>E{{ e.id }}</td><td>S{{ e.study_id }}</td><td>{{ e.field }}</td><td>{{ e.value }}</td>
 <td>{% if e.path %}<a href="{{ e.path }}#page={{ e.page }}">p.{{ e.page }}</a>{% else %}p.{{ e.page }}{% endif %}{% if e.table_id %}, table {{ e.table_id }} r{{ e.row_idx }} c{{ e.col_idx }} ({{ e.row_header }} / {{ e.col_header }}){% endif %}<br><code>{{ (e.sha256 or '')[:12] }}</code></td>
@@ -216,6 +244,29 @@ a.ev{font-size:11px;background:#e0f2fe;border-radius:3px;padding:0 3px;text-deco
 <h2>Traceability</h2><p>{{ trace.traceable }}/{{ trace.approved_claims }} approved claims trace to a source and locator.</p>
 <h2>AI use statement</h2><p>{{ ai_use }}</p>
 </main></body></html>"""
+
+
+def review_status(store: Store, flow: dict[str, Any], n_included: int, n_gaps: int) -> dict[str, Any]:
+    """Counts behind the report and, when sections are empty, the next steps that fill them."""
+    papers = store.scalar("SELECT count(*) FROM report") or 0
+    screened = store.scalar("SELECT count(DISTINCT report_id) FROM screening WHERE is_suggestion=0 AND "
+                            "stage='title_abstract'") or 0
+    with_text = store.scalar("SELECT count(DISTINCT r.study_id) FROM document d JOIN report r ON r.id=d.report_id") or 0
+    nxt = []
+    if papers and screened < papers:
+        nxt.append(f"Screen titles and abstracts: {screened} of {papers} papers have a reviewer decision "
+                   "(slr web → Screen, or slr screen decide). Machine suggestions do not count as decisions.")
+    if not flow["included"]["studies"] and not with_text:
+        nxt.append("Include papers at full text and add their PDFs (slr web → Fetch open-access PDFs, or upload your own; "
+                   "slr fetch-pdfs / slr add-pdf). The per-paper 12-aspect checklist, the comparison of results and "
+                   "the coverage map are built from full texts.")
+    elif with_text < n_included:
+        nxt.append(f"{n_included - with_text} included studies have no full text yet: their checklists stay 'not assessable'.")
+    if not n_gaps:
+        nxt.append("Draft gap cards once some full texts are read (slr gap suggest, or Suggest gaps in slr web); "
+                   "they feed the opportunity map.")
+    return {"records": store.scalar("SELECT count(*) FROM record") or 0, "papers": papers, "screened": screened,
+            "included": flow["included"]["studies"], "with_text": with_text, "gaps": n_gaps, "next": nxt}
 
 
 def html_report(store: Store, gate_result: dict[str, Any] | None = None) -> str:
@@ -251,7 +302,8 @@ def html_report(store: Store, gate_result: dict[str, Any] | None = None) -> str:
         studies.append({"study_id": sid, "title": rep.get("title"), "year": rep.get("year"), "venue": rep.get("venue"),
                         "type": rep.get("pub_type"), "n_reports": store.scalar("SELECT count(*) FROM report WHERE study_id=?", (sid,)),
                         "ratings": fr, "metrics": metrics, "flags": flags,
-                        "questions": store.query("SELECT * FROM reviewer_question WHERE study_id=?", (sid,))})
+                        "questions": store.query("SELECT * FROM reviewer_question WHERE study_id=?", (sid,)),
+                        "critical": critical_questions(store, sid)})
     gaps = store.query("SELECT * FROM gap_card ORDER BY id")
     for g in gaps:
         cited.update(c["evidence_id"] for c in g.get("counter_evidence") or [])
@@ -275,7 +327,8 @@ def html_report(store: Store, gate_result: dict[str, Any] | None = None) -> str:
         blocks=blocks, conflicts=confl, coverage=coverage_map(store, sids), gaps=gaps, opp=opportunity_map(store),
         quadrants=[("pursue_now", "Pursue now"), ("quick_win", "Quick win"), ("partner_or_fund", "Partner or fund"),
                    ("skip", "Skip")],
-        evidence=evidence, trace=traceability(store), ai_use=ai_use_statement(store))
+        evidence=evidence, trace=traceability(store), ai_use=ai_use_statement(store),
+        checklist=critical_questions(store), status=review_status(store, flow, len(sids), len(gaps)))
 
 
 def export_all(store: Store, out_dir: str | Path) -> dict[str, str]:

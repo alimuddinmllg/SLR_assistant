@@ -21,8 +21,8 @@ def test_journal_exports(loaded, tmp_path):
     _include_all(s, ids)
     sid = ids["a"]["study"]
     ev = s.scalar("SELECT id FROM evidence WHERE study_id=? LIMIT 1", (sid,))
-    rate(s, sid, "leakage", "not_met", "alim", "no near-duplicate control", [ev])
-    rate(s, sid, "artifacts", "met", "alim", "code released", [ev])
+    rate(s, sid, "data_leakage", "not_met", "alim", "no near-duplicate control", [ev])
+    rate(s, sid, "reproducibility", "met", "alim", "code released", [ev])
     s.insert("search_run", source="openalex", query_sent='("prompt injection") AND (pdf OR document)',
              executed_at=now(), status="ok", kind="database", n_results=42, params={"filter": "from_publication_date:2020"})
 
@@ -50,7 +50,7 @@ def test_journal_exports(loaded, tmp_path):
 
     svg = open(paths["appraisal_traffic_light.svg"], encoding="utf-8").read()
     ET.fromstring(svg)
-    assert "Leakage controls" in svg and "high concern" in svg
+    assert "Data leakage" in svg and "high concern" in svg
 
     app = open(paths["search_appendix.md"], encoding="utf-8").read()
     assert "## openalex" in app and '("prompt injection") AND (pdf OR document)' in app and "42 results" in app

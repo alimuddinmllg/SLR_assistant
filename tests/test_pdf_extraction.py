@@ -219,7 +219,7 @@ def test_reextraction_keeps_cited_and_reviewed_entries(store, pdfs):
     rated = store.one("SELECT * FROM evidence WHERE field='random_split'")
     rejected = store.one("SELECT * FROM evidence WHERE field='novelty_claim' LIMIT 1")
     cid = add_claim(store, "F1 0.962", [cited["id"]])
-    rate(store, sid, "leakage", "not_met", "alim", "", [rated["id"]])
+    rate(store, sid, "data_leakage", "not_met", "alim", "", [rated["id"]])
     reject(store, rejected["id"], "alim", "marketing language")
     n = store.scalar("SELECT count(*) FROM evidence")
     extract_report(store, rid)

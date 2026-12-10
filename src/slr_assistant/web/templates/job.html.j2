@@ -1,6 +1,5 @@
 {% extends "base.html.j2" %}
 {% block title %}{{ job.kind }} · {{ job.review }}{% endblock %}
-{% block nav %}<a href="/">Reviews</a>{% endblock %}
 {% block main %}
 <h1>{{ "Search from topic" if job.kind == "topic" else "Reading PDFs" }}: {{ job.review }}</h1>
 <p id="status" class="d-{{ 'include' if job.status == 'done' else ('exclude' if job.status == 'failed' else 'unclear') }}">{{ job.status }}</p>

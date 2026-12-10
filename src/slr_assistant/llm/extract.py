@@ -13,11 +13,11 @@ import re
 import secrets
 from typing import Any
 
-from ..models import ASPECT_KEYS
+from ..models import FACT_FIELDS
 from ..registry import normalize_ws
 from .backend import LLMBackend
 
-ALLOWED_FIELDS = sorted(set(ASPECT_KEYS) | {"dataset", "dataset_size", "split_level", "eval_unit", "task",
+ALLOWED_FIELDS = sorted(set(FACT_FIELDS) | {"dataset", "dataset_size", "split_level", "eval_unit", "task",
                                              "threshold", "baselines", "novelty_claim"})
 
 SCHEMA: dict[str, Any] = {

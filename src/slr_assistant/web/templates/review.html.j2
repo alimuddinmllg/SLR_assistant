@@ -1,6 +1,5 @@
 {% extends "base.html.j2" %}
 {% block title %}{{ s.protocol.title if s.protocol else name }}{% endblock %}
-{% block nav %}<a href="/">Reviews</a><a href="/r/{{ name }}/screen">Screen</a><a href="/r/{{ name }}/protocol">Protocol</a>{% if has_report %}<a href="/r/{{ name }}/files/report.html" target="_blank" rel="noopener">Report</a>{% endif %}{% endblock %}
 {% block main %}
 <h1>{{ s.protocol.title if s.protocol else name }}</h1>
 <p class="muted small">{{ name }} · {{ s.project.mode or "" }} mode{% if s.protocol_version %} · protocol v{{ s.protocol_version.version }}{% if s.protocol_version.frozen %} (frozen){% endif %}{% endif %}</p>
@@ -19,6 +18,7 @@
 
 <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px">
   <a class="btn primary" href="/r/{{ name }}/screen?show=pending">Screen papers</a>
+  <a class="btn" href="/r/{{ name }}/findings">Findings, gaps &amp; checklist</a>
   <form method="post" action="/r/{{ name }}/report" style="margin:0"><button type="submit">Build report</button></form>
   <form method="post" action="/r/{{ name }}/rank" style="margin:0"><button type="submit" title="Recompute rankings and machine suggestions">Re-rank</button></form>
 </div>
@@ -53,7 +53,7 @@
 {% if has_report %}
 <h2>Exports</h2>
 <div class="card small">
-  <a href="/r/{{ name }}/files/report.html" target="_blank" rel="noopener">report.html</a> ·
+  <a href="/r/{{ name }}/report">report</a> ·
   <a href="/r/{{ name }}/files/slr_matrix.csv">slr_matrix.csv</a> ·
   <a href="/r/{{ name }}/files/included.bib">included.bib</a> ·
   <a href="/r/{{ name }}/files/prisma_flow.svg" target="_blank" rel="noopener">prisma_flow.svg</a> ·

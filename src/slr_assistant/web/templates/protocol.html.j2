@@ -1,6 +1,5 @@
 {% extends "base.html.j2" %}
 {% block title %}Protocol · {{ name }}{% endblock %}
-{% block nav %}<a href="/">Reviews</a><a href="/r/{{ name }}">Overview</a><a href="/r/{{ name }}/screen">Screen</a>{% endblock %}
 {% block main %}
 <h1>Protocol</h1>
 <p class="muted small">{% if version %}Version {{ version.version }}{% if version.frozen %}, frozen: saving creates a logged deviation, so give a reason{% endif %}.{% else %}No protocol yet.{% endif %}

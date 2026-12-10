@@ -31,10 +31,18 @@ CUES: list[Cue] = [
         r"our (main )?contributions? (are|is|include))", ("abstract", "introduction")),
     Cue("novelty_claim", "info", r"\b(first (to|work|study|approach)|novel|state[- ]of[- ]the[- ]art|outperform|"
         r"to the best of our knowledge|unlike (prior|previous|existing))", ("abstract", "introduction", "related_work")),
+    # positioning in the literature
+    Cue("related_work", "positive", r"\b(prior|previous|earlier|existing) (work|studies|approaches|methods) (have|has|"
+        r"focus|propose|use|rely|address)|\bin contrast to \w+ et al\.|\bunlike \w+ et al\.|\b\w+ et al\. \(\d{4}\) "
+        r"(propose|present|introduce|use|show)", ("related_work", "introduction")),
     # data provenance
     Cue("data_provenance", "positive", r"\b(collected (from|via)|crawled|sourced from|obtained from|downloaded from|"
         r"version \d|v\d+\.\d+|released (in|on) \d{4}|snapshot|dataset consists of|corpus of)",
         ("data", "method", "experiments", "appendix")),
+    Cue("dataset_bias", "positive", r"\b(class (im)?balance|imbalanced (data|classes|dataset)|class distribution|"
+        r"(inter-?annotator|annotator) agreement|cohen'?s kappa|label(ling|ing)? noise|sampling bias|selection bias|"
+        r"demographic|under-?represent|stratified (by|sampling))", ("data", "method", "experiments", "limitations",
+                                                                       "discussion", "appendix")),
     Cue("dataset_size", "info", r"\b\d[\d,.]*\s?(k|K|M|thousand|million)?\s+(pdfs?|pdf files|documents|papers|samples|"
         r"examples|instances|files|prompts|pages)\b", ("abstract", "data", "method", "experiments", "appendix")),
     Cue("derived_variants", "info", r"\b(generated|created|derived|constructed|synthesi[sz]ed|produced|augmented) "

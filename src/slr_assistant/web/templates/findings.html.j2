@@ -1,0 +1,66 @@
+{% extends "base.html.j2" %}
+{% block title %}Findings · {{ name }}{% endblock %}
+{% block main %}
+<h1>Findings, gaps and the 12-aspect checklist</h1>
+<p class="muted small">{{ title }}</p>
+
+{% for j in running %}<div class="card">A job is running: <a href="/jobs/{{ j.id }}">{{ j.kind }}</a>. Reload when it finishes.</div>{% endfor %}
+
+<div class="stats">
+  <div class="stat"><b>{{ st.papers }}</b><span>papers</span></div>
+  <div class="stat"><b>{{ st.screened }}</b><span>screened by a person</span></div>
+  <div class="stat"><b>{{ st.included }}</b><span>included</span></div>
+  <div class="stat"><b>{{ st.with_text }}</b><span>full texts read</span></div>
+  <div class="stat"><b>{{ blocks|length }}</b><span>comparison blocks</span></div>
+  <div class="stat"><b>{{ st.gaps }}</b><span>gap cards</span></div>
+</div>
+
+{% if st.next %}<div class="empty" style="margin-top:14px"><b>What fills this page:</b><ol style="margin:6px 0 0 18px;padding:0">{% for n in st.next %}<li>{{ n }}</li>{% endfor %}</ol></div>{% endif %}
+
+<div style="display:flex;gap:10px;flex-wrap:wrap;margin:14px 0">
+  <form method="post" action="/r/{{ name }}/fetch" style="margin:0" class="row">
+    <button type="submit" class="primary" title="Downloads only open-access PDFs (arXiv and links the sources mark as open)">Fetch open-access PDFs &amp; appraise</button>
+    <input type="number" name="limit" value="10" min="1" max="50" style="width:70px" title="how many papers">
+  </form>
+  <form method="post" action="/r/{{ name }}/gaps/suggest" style="margin:0"><button type="submit">Suggest gaps</button></form>
+  <form method="post" action="/r/{{ name }}/report" style="margin:0"><button type="submit">Build report</button></form>
+</div>
+
+<h2 id="studies">Included studies: summary and 12-aspect checklist</h2>
+{% if studies %}
+<div class="card" style="overflow:auto"><table>
+<thead><tr><th>Study</th>{% for a in aspects %}<th title="{{ a[3] }}">{{ loop.index }}. {{ a[1] }}</th>{% endfor %}</tr></thead><tbody>
+{% for s in studies %}<tr><td style="min-width:240px"><a href="/r/{{ name }}/study/{{ s.study_id }}">{{ s.title }}</a><div class="small muted">{{ s.year or "" }} · {{ s.venue or "" }} · {{ s.n_metrics }} results</div></td>
+{% for a in aspects %}{% set r = s.ratings.get(a[0]) %}<td class="small r-{{ r.rating if r else '' }}" title="{{ r.rationale if r else '' }}">{{ (r.rating|replace('_',' ')) if r else '' }}{% if r and r.source != 'auto' %}<br><b>{{ r.source }}</b>{% endif %}</td>{% endfor %}</tr>{% endfor %}
+</tbody></table></div>
+<p class="small muted">Click a study for its checklist with the questions a reviewer should check independently. Ratings marked auto are machine suggestions from the text.</p>
+{% else %}<p class="empty">No included studies with full text yet.</p>{% endif %}
+
+<h2 id="comparison">Comparison of results</h2>
+{% if blocks %}
+<div class="card" style="overflow:auto"><table>
+<thead><tr><th>Task</th><th>Metric</th><th>Unit</th><th>Test</th><th>Dataset</th><th>Results (study: value)</th><th>Comparable?</th></tr></thead><tbody>
+{% for b in blocks %}<tr><td>{{ b.key.task }}</td><td>{{ b.key.metric }}</td><td>{{ b.key.eval_unit }}</td><td>{{ b.key.test_independence }}</td><td>{{ b.key.dataset }}</td>
+<td class="small">{% for e in b.entries[:8] %}<a href="/r/{{ name }}/study/{{ e.study_id }}">S{{ e.study_id }}</a>: {{ e.value }}{{ '%' if e.unit == 'percent' else '' }}{% if e.conditions and e.conditions.model %} ({{ e.conditions.model }}){% endif %}<br>{% endfor %}</td>
+<td class="small">{% for p in b.pairs[:3] %}{{ p.verdict }}: {{ p.reasons|join('; ') }}<br>{% endfor %}{% if not b.pairs %}single study{% endif %}</td></tr>{% endfor %}
+</tbody></table></div>
+{% else %}<p class="empty">Nothing to compare yet: comparison needs metric values read from full texts.</p>{% endif %}
+{% if conflicts %}<h3>Conflicting findings</h3>{% for c in conflicts %}<div class="card small">{{ c.metric }} on {{ c.dataset }} ({{ c.task }}): {{ c.values }}<br>Possible explanations: {{ c.explanations|join('; ') }}</div>{% endfor %}{% endif %}
+
+<h2 id="gaps">Research gaps and opportunity map</h2>
+{% if opp %}
+{% if no_resources %}<p class="empty small">Every gap shows feasibility 0 because the protocol records no project resources. Add what you have on the <a href="/r/{{ name }}/protocol">Protocol</a> page, for example <code>"project_resources": {"datasets": ["YelpChi", "OpSpam"], "gpu_gb": 16}</code>, then press Suggest gaps or run <code>slr gap investigate</code> again to place them.</p>{% endif %}
+<div class="grid">{% for qn, label, hint in quadrants %}<div class="card"><h3>{{ label }}</h3><p class="small muted">{{ hint }}</p>
+<ul class="cq">{% for o in opp if o.quadrant == qn %}<li><a href="#G{{ o.gap_id }}">G{{ o.gap_id }}</a> {{ o.claim }} <span class="small muted">(strength {{ o.strength }}, feasibility {{ o.feasibility }}, impact {{ o.impact }})</span>{% if o.needs_review %} <span class="chip">needs review</span>{% endif %}</li>{% else %}<li class="muted">none</li>{% endfor %}</ul></div>{% endfor %}</div>
+{% for g in gaps %}<div class="card small" id="G{{ g.id }}"><b>G{{ g.id }} · RQ{{ g.rq_index + 1 }} · {{ g.status|replace('_',' ') }}</b>{% if g.needs_review %} <span class="chip">needs review</span>{% endif %}<br>
+<b>Claim:</b> {{ g.claim.outcome }} of {{ g.claim.comparator }} on {{ g.claim.population }} under {{ g.claim.condition }}<br>
+<b>Nearest studies:</b> {% for n in g.nearest_study_ids or [] %}<a href="/r/{{ name }}/study/{{ n.study_id }}">S{{ n.study_id }}</a> {{ n.title[:60] }}; {% else %}none{% endfor %}<br>
+<b>Counter-evidence:</b> {% for c in g.counter_evidence or [] %}S{{ c.study_id }} {{ c.value }} ({{ c.match }}, p.{{ c.page }}); {% else %}none found{% endfor %}<br>
+<b>Minimum experiment:</b> {{ g.min_experiment }}<br><b>Closure condition:</b> {{ g.closure_condition }}{% if g.notes %}<br><span class="muted">{{ g.notes }}</span>{% endif %}</div>{% endfor %}
+{% else %}<p class="empty">No gap cards yet. Press <b>Suggest gaps</b> once some full texts are read: it drafts testable gap claims from what most studies do not show (for example independent test data, significance tests) and checks them against the included studies. Add your own with <code>slr gap create</code>.</p>{% endif %}
+
+<h2 id="checklist">The 12-aspect checklist: questions for a human reviewer</h2>
+<div class="card"><table><tbody>
+{% for c in checklist %}<tr><td style="width:220px"><b>{{ loop.index }}. {{ c.title }}</b><div class="small muted">{{ c.guide }}</div></td><td class="small"><ul class="cq">{% for q in c.questions %}<li>{{ q }}</li>{% endfor %}</ul></td></tr>{% endfor %}
+</tbody></table></div>
+{% endblock %}

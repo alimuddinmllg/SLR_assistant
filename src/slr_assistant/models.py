@@ -65,37 +65,132 @@ class PubType(str, Enum):
     OTHER = "other"
 
 
-# 12-aspect appraisal checklist for ML papers (REFORMS-derived, deck slide "checklist").
+# 12-aspect peer-review checklist for ML papers (the review team's list, REFORMS-informed).
 # key -> (title, sections where the answer normally lives, the question asked of the paper)
 APPRAISAL_ASPECTS: list[tuple[str, str, tuple[str, ...], str]] = [
-    ("claim_scope", "Claim and scope", ("abstract", "introduction", "conclusion"),
-     "Is the main claim stated precisely, with task, population of documents and conditions?"),
-    ("data_provenance", "Data provenance and version", ("data", "method", "experiments"),
-     "Are dataset sources, collection dates and version identifiers reported?"),
-    ("split_unit", "Split level and unit of analysis", ("data", "experiments", "method"),
-     "At which unit was the train/test split made (base document, variant, author, time)?"),
-    ("leakage", "Leakage controls", ("data", "experiments", "method"),
-     "Are near-duplicates, derived variants and preprocessing fitted on train only controlled?"),
-    ("independent_test", "Independent test set", ("experiments", "results"),
-     "Is there a test set from an independent source (cross-dataset / out-of-distribution)?"),
-    ("baseline_fairness", "Baseline fairness", ("experiments", "results"),
-     "Are baselines tuned with the same budget, data and protocol as the proposed method?"),
-    ("metric_threshold", "Metric definition and threshold", ("experiments", "results", "method"),
-     "Are metrics defined (averaging, positive class) and decision thresholds reported?"),
-    ("uncertainty", "Uncertainty: seeds, intervals", ("results", "experiments"),
-     "Are results reported over several seeds/folds with variance, CIs or significance tests?"),
-    ("ablations", "Ablations: what drives the gain", ("results", "experiments", "discussion"),
+    ("research_novelty", "Research novelty", ("abstract", "introduction", "related_work", "conclusion"),
+     "Is the contribution stated precisely, and is it new relative to the closest prior work?"),
+    ("literature_review", "Literature review", ("related_work", "introduction"),
+     "Does the paper position itself against the relevant, recent prior work, including competing approaches?"),
+    ("methodological_validity", "Methodological validity", ("method", "data", "experiments"),
+     "Does the method and evaluation actually test the stated claim, under the stated conditions?"),
+    ("data_leakage", "Data leakage", ("data", "experiments", "method"),
+     "Is the train/test split made at the right unit, with near-duplicates and derived variants kept apart?"),
+    ("dataset_bias", "Dataset bias", ("data", "method", "experiments", "limitations"),
+     "Are data sources, collection, labelling and class balance described, and are known biases addressed?"),
+    ("baseline_selection", "Baseline selection", ("experiments", "results", "related_work"),
+     "Are the baselines strong, current and tuned with the same budget, data and protocol?"),
+    ("experimental_design", "Experimental design", ("experiments", "data", "method"),
+     "Are splits, held-out and independent test data, and the experimental protocol defined before testing?"),
+    ("ablation_studies", "Ablation studies", ("results", "experiments", "discussion"),
      "Do ablations isolate which component produces the improvement?"),
-    ("robustness", "Robustness and distribution shift", ("results", "experiments", "discussion"),
-     "Is performance tested under shift, adaptive attacks or perturbations?"),
-    ("artifacts", "Code, data and weights available", ("abstract", "introduction", "conclusion", "other"),
-     "Are code, data and model weights released with a working link?"),
-    ("generalisability", "Generalisability and stated limits", ("discussion", "conclusion", "limitations"),
-     "Are limitations and the boundary of generalisation stated explicitly?"),
+    ("statistical_significance", "Statistical significance", ("results", "experiments"),
+     "Are results reported over several seeds or folds, with variance, intervals or significance tests?"),
+    ("reproducibility", "Reproducibility", ("abstract", "introduction", "experiments", "conclusion", "other"),
+     "Are code, data, model weights and settings available so others can rerun the work?"),
+    ("evaluation_metrics", "Evaluation metrics", ("experiments", "results", "method"),
+     "Are the metrics suited to the task and defined (averaging, positive class, threshold)?"),
+    ("generalisability", "Generalisability", ("results", "discussion", "conclusion", "limitations"),
+     "Does performance hold on other data, under shift or attack, and are the limits stated?"),
 ]
 ASPECT_KEYS = [a[0] for a in APPRAISAL_ASPECTS]
+
+# Which extracted facts (evidence fields) inform each aspect. Facts keep their own names: they are what the
+# extractor finds in the text; aspects are the reviewer's questions built on them.
+ASPECT_FACTS: dict[str, tuple[str, ...]] = {
+    "research_novelty": ("claim_scope", "novelty_claim"),
+    "literature_review": ("related_work",),
+    "methodological_validity": ("split_unit", "independent_test", "metric_threshold"),
+    "data_leakage": ("split_unit", "leakage"),
+    "dataset_bias": ("data_provenance", "dataset_bias"),
+    "baseline_selection": ("baseline_fairness",),
+    "experimental_design": ("split_unit", "independent_test"),
+    "ablation_studies": ("ablations",),
+    "statistical_significance": ("uncertainty",),
+    "reproducibility": ("artifacts",),
+    "evaluation_metrics": ("metric_threshold",),
+    "generalisability": ("independent_test", "robustness", "generalisability"),
+}
+# Aspects a machine can only flag, never settle: the auto rating is capped at "partly".
+JUDGEMENT_ASPECTS = {"research_novelty", "literature_review", "methodological_validity"}
+FACT_FIELDS = sorted({f for fs in ASPECT_FACTS.values() for f in fs})
+
+# Questions a human reviewer should investigate independently (not answered by the paper's own claims).
+CRITICAL_QUESTIONS: dict[str, tuple[str, ...]] = {
+    "research_novelty": (
+        "Search for the closest prior work yourself: does it already do this on the same task and data?",
+        "Is the claimed contribution new in method, in setting, or only in the combination of known parts?",
+        "Would the main result still be interesting if the proposed component were replaced by a simple baseline?",
+    ),
+    "literature_review": (
+        "Which well-known competing approaches or recent papers (last 2 years) are missing from the related work?",
+        "Are prior results described accurately, or are they set up to look weaker than they are?",
+        "Is the gap the paper claims to fill real, or already covered by work it does not cite?",
+    ),
+    "methodological_validity": (
+        "Does the experiment measure what the claim is about (task, population, operating conditions)?",
+        "Could a simpler explanation (data artefact, label shortcut, tuning advantage) produce the same result?",
+        "Are any design choices made after seeing test results (feature, threshold or model selection on test data)?",
+    ),
+    "data_leakage": (
+        "At what unit was the split made, and can near-duplicates, templates or variants of one source cross it?",
+        "Were preprocessing, vocabularies, normalisation or feature selection fitted on training data only?",
+        "Is there temporal leakage: training data newer than, or overlapping in time with, the test data?",
+        "For pretrained or LLM-based models: could the test set be in the pretraining data?",
+    ),
+    "dataset_bias": (
+        "Who or what produced the data and labels, and which groups, sources, languages or domains are missing?",
+        "Is the class balance realistic for deployment, and is performance reported per class or subgroup?",
+        "How were labels obtained and checked (annotator agreement, noise), and could labels leak the answer?",
+    ),
+    "baseline_selection": (
+        "Are the strongest current baselines included, not only older or weak ones?",
+        "Were baselines re-run with the same data, preprocessing and tuning budget, or copied from other papers?",
+        "Is there a trivial baseline (majority class, keyword rule, logistic regression) to show the task is not easy?",
+    ),
+    "experimental_design": (
+        "Were the validation and test sets fixed before experiments, and is the test set used only once?",
+        "Is there an independent test set from another source or time period?",
+        "Are the number of runs, hyperparameter search space and stopping rules reported for every model?",
+    ),
+    "ablation_studies": (
+        "Does each claimed component have an ablation showing its own effect?",
+        "Do the ablations change one factor at a time, with the rest of the pipeline fixed?",
+        "Is the gain still there when model size, data size or compute is matched?",
+    ),
+    "statistical_significance": (
+        "Are results averaged over several seeds or folds, with standard deviation or confidence intervals?",
+        "Is the improvement larger than the run-to-run variation, and was a significance test applied?",
+        "With many comparisons, is there a correction for multiple testing or a pre-stated primary metric?",
+    ),
+    "reproducibility": (
+        "Do the code, data and weights links work, and do they match the version used in the paper?",
+        "Are all hyperparameters, prompts, random seeds, hardware and software versions reported?",
+        "Could you rerun the main table from the released material without contacting the authors?",
+    ),
+    "evaluation_metrics": (
+        "Is the main metric right for the task and class balance (for example PR-AUC or F1 rather than accuracy)?",
+        "Are averaging (macro/micro), positive class and decision threshold stated, and was the threshold chosen on "
+        "validation data?",
+        "Are metrics from different tasks or datasets compared as if they meant the same thing?",
+    ),
+    "generalisability": (
+        "Does performance hold on data from another source, domain, language or time period?",
+        "Is the model tested under distribution shift, adversarial or adaptive inputs?",
+        "Are the limits of the claim stated, and do the conclusions stay within them?",
+    ),
+}
+
+# Old aspect keys (before v1.1) -> new keys, used to migrate stored ratings.
+LEGACY_ASPECTS = {
+    "claim_scope": "research_novelty", "data_provenance": "dataset_bias", "leakage": "data_leakage",
+    "split_unit": "experimental_design", "baseline_fairness": "baseline_selection",
+    "metric_threshold": "evaluation_metrics", "uncertainty": "statistical_significance",
+    "ablations": "ablation_studies", "artifacts": "reproducibility", "robustness": "generalisability",
+    "independent_test": "methodological_validity",
+}
 # Aspects that feed the ML "result passport" / comparability check.
-PASSPORT_ASPECTS = {"split_unit", "leakage", "independent_test", "baseline_fairness", "metric_threshold"}
+PASSPORT_ASPECTS = {"data_leakage", "experimental_design", "baseline_selection", "evaluation_metrics"}
 
 
 class ResultPassport(BaseModel):

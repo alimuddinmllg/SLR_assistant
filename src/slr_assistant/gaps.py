@@ -180,6 +180,13 @@ def feasibility(store: Store, claim: GapClaim, min_experiment: str, nearest: lis
         reasons.append("own datasets exist but none named in the claim; data collection likely needed")
     else:
         reasons.append("no project datasets recorded in protocol.project_resources")
+    if not have:
+        named = sorted({str(d) for n in nearest for e in store.query(
+            f"SELECT conditions FROM evidence WHERE study_id=? AND kind='metric' AND status IN {USABLE}", (n["study_id"],))
+            if (d := (e["conditions"] or {}).get("dataset"))})
+        if named:
+            score += 0.25
+            reasons.append("benchmark data named by nearby studies (check it is public): " + ", ".join(named[:5]))
     gpu = res.get("gpu_gb")
     need = re.search(r"(\d+)\s?gb", min_experiment.lower())
     if gpu and need:
@@ -248,3 +255,80 @@ def opportunity_map(store: Store) -> list[dict[str, Any]]:
     order = {"pursue_now": 0, "quick_win": 1, "partner_or_fund": 2, "not_investigated": 3, "skip": 4}
     out.sort(key=lambda x: (order[x["quadrant"]], -(x["impact"] or 0)))
     return out
+
+
+# ------------------------------------------------------------------------------ suggested gap cards
+
+# aspect -> (evaluation condition the field lacks, minimum experiment, closure condition)
+_GAP_TEMPLATES: dict[str, tuple[str, str, str]] = {
+    "generalisability": (
+        "independent test data from another source, domain or time period (cross-dataset / out-of-distribution)",
+        "Train on one included dataset and test on a second, independently collected one; report the drop.",
+        "Two or more studies report {outcome} on independent test data with a stated split."),
+    "data_leakage": (
+        "a split by source document with near-duplicate and variant control",
+        "Re-split one benchmark by source with near-duplicate removal and re-run the best reported method.",
+        "A study reports {outcome} under a source-level, de-duplicated split."),
+    "statistical_significance": (
+        "repeated runs with variance and significance tests",
+        "Re-run the two best methods over 5 seeds or folds and test the difference.",
+        "The difference between the best methods is shown to exceed run-to-run variation."),
+    "dataset_bias": (
+        "data with documented class balance and labelling, results reported per class or subgroup",
+        "Report per-class and per-source results for the best method on a dataset with documented labelling.",
+        "Per-class or per-subgroup {outcome} is reported for the leading methods."),
+    "baseline_selection": (
+        "strong current baselines re-tuned under the same data and budget",
+        "Re-tune the strongest recent baselines under one protocol and compare with the proposed methods.",
+        "A study compares the leading methods under one tuning budget and protocol."),
+    "reproducibility": (
+        "released code and data, re-run by an independent team",
+        "Re-run the main result of the most-cited included study from its released material.",
+        "An independent reproduction confirms or refutes the reported {outcome}."),
+}
+WEAK = ("not_met", "not_reported", "partly")
+
+
+def suggest_gaps(store: Store, min_share: float = 0.5, log: Any = lambda s: None) -> list[int]:
+    """Draft candidate gap cards from what the included full texts do not show.
+
+    A gap is proposed for an aspect when at least ``min_share`` of the appraised studies are rated weak on it.
+    Each card is investigated (nearest studies, counter-evidence, strength, feasibility) and marked
+    needs_review: it is a starting point for the reviewer, never a finding by itself.
+    """
+    from .appraisal import final_ratings
+
+    proto = current_protocol(store)
+    studies = [r["study_id"] for r in store.query(
+        "SELECT DISTINCT r.study_id FROM document d JOIN report r ON r.id=d.report_id WHERE r.study_id IS NOT NULL")]
+    if not studies:
+        log("no full texts appraised yet: add PDFs first")
+        return []
+    ratings = {sid: final_ratings(store, sid) for sid in studies}
+    metric_counts = Counter(e["field"] for e in store.query(
+        f"SELECT field FROM evidence WHERE kind='metric' AND status IN {USABLE}"))
+    outcome = metric_counts.most_common(1)[0][0].upper() if metric_counts else "reported performance"
+    population = re.sub(r"^(a\s+)?(systematic (literature )?review|scoping review|survey|review)\s+(of|on)\s+", "",
+                        proto.title, flags=re.I).strip() or proto.title
+    existing = {GapClaim(**g["claim"]).text() for g in store.query("SELECT claim FROM gap_card")}
+    rq_tokens = [set(tokens(q)) for q in proto.research_questions]
+    made = []
+    for aspect, (condition, experiment, closure) in _GAP_TEMPLATES.items():
+        weak = [sid for sid in studies if (ratings[sid].get(aspect) or {}).get("rating", "not_reported") in WEAK]
+        share = len(weak) / len(studies)
+        if share < min_share:
+            continue
+        claim = GapClaim(population=population, condition=condition,
+                         comparator="methods reported in the included studies", outcome=outcome)
+        if claim.text() in existing:
+            continue
+        ctoks = set(tokens(condition + " " + outcome))
+        rq = max(range(len(rq_tokens)), key=lambda i: len(rq_tokens[i] & ctoks)) if rq_tokens else 0
+        note = (f"Suggested by slr gap suggest: {len(weak)} of {len(studies)} appraised studies are rated weak on "
+                f"'{aspect.replace('_', ' ')}'. Check before use.")
+        gid = create_gap(store, rq, claim, experiment, closure.format(outcome=outcome), notes=note)
+        investigate(store, gid)
+        store.update("gap_card", gid, needs_review=1)
+        made.append(gid)
+        log(f"G{gid}: {claim.text()} ({len(weak)}/{len(studies)} studies weak)")
+    return made
