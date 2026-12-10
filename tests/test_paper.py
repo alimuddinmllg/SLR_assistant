@@ -83,3 +83,16 @@ def test_web_paper_button(loaded, tmp_path) -> None:
     assert "failed" not in r.text.split("<pre")[0], r.text[r.text.find("<pre"):][:1500]
     assert c.get("/r/pi/files/paper_draft.docx").status_code == 200
     assert "Papers to find by hand" in c.get("/r/pi/files/missing_papers.md").text
+
+
+def test_narrative_citation_and_years() -> None:
+    from slr_assistant.paper import _cite, _end, latex
+
+    paper = {"pool": {1: {"study_id": 7}}, "studies": {7: {"id": 3, "title": "Guarding prompts", "year": 2025,
+                                                              "authors": ["Ann Smith", "Bo Li"]}}}
+    assert _cite([1], paper, "Smith et al. (2025) report it")[0] == ""
+    assert _cite([1], paper, "One paper reports it")[0] == "Smith et al., 2025"
+    assert _end("RQ1: What works?") == "RQ1: What works?" and _end("A claim.", " (X, 2020)") == "A claim (X, 2020)."
+    tex = latex({**paper, "title": "T", "abstract": "A", "sections": [{"title": "S", "level": 1, "paragraphs": [[
+        {"text": "Smith et al. (2025) report it.", "ids": [1], "status": "ok", "reason": ""}]]}]})
+    assert r"\citet{smith2025guarding3} report it." in tex
