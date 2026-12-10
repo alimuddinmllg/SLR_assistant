@@ -180,8 +180,9 @@ def mine_statements(store: Store, backend: Any = None, per_paper: int = 12, log:
                                      "extractor": "rules:limitations"}))
         found.sort(key=lambda x: x[0])
         items = [f for _, f in found[:per_paper]]
-        already = store.scalar("SELECT count(*) FROM audit_log WHERE action='gaps.model_read' AND entity_id=?",
-                               (str(doc_id),)) or store.scalar(
+        # a read counts only if the model answered (a failed call, e.g. model offline, is retried next time)
+        already = store.scalar("SELECT count(*) FROM audit_log WHERE action='gaps.model_read' AND entity_id=? "
+                               "AND details LIKE '%\"ok\": true%'", (str(doc_id),)) or store.scalar(
             f"SELECT count(*) FROM evidence WHERE document_id=? AND extractor LIKE 'llm:%' AND field IN {STATEMENT_FIELDS}",
             (doc_id,))
         if backend is not None and not already:
@@ -193,7 +194,8 @@ def mine_statements(store: Store, backend: Any = None, per_paper: int = 12, log:
                 "(b) each future-work direction or open problem they name (field future_work), and (c) each shortcoming "
                 "of existing or prior methods they point out (field prior_limitation). For value write one short plain "
                 "sentence in your own words; for quote copy the sentence exactly as it appears on the page."), 14000)
-            store.audit("gaps.model_read", "document", doc_id, kept=llm_stats.get("kept", 0))
+            store.audit("gaps.model_read", "document", doc_id, kept=llm_stats.get("kept", 0),
+                        ok=not llm_stats.get("error"), model=getattr(backend, "name", None))
             stats["llm_dropped"] += llm_stats.get("dropped", 0)
             for it in got:
                 if it["field"] in STATEMENT_FIELDS:

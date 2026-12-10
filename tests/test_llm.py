@@ -106,6 +106,8 @@ def test_make_backend_prefers_strata_then_falls_back_to_ollama(monkeypatch):
     strata = respx.get("http://127.0.0.1:8080/v1/models").mock(return_value=httpx.Response(200, json={"data": []}))
     respx.get("http://127.0.0.1:11434/api/tags").mock(return_value=httpx.Response(200, json={"models": []}))
     assert isinstance(make_backend(), OpenAICompatBackend)
+    strata.mock(return_value=httpx.Response(200, text="<!doctype html><html>Open WebUI</html>"))  # another app on 8080
+    assert isinstance(make_backend(), OllamaBackend)
     strata.mock(side_effect=httpx.ConnectError("refused"))
     notes = []
     assert isinstance(make_backend(log=notes.append), OllamaBackend) and "not running" in notes[0]

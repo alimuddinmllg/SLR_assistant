@@ -103,10 +103,13 @@ class OpenAICompatBackend:
             return False
         if r.status_code != 200:
             return False
-        try:  # name the model the server actually serves
-            ids = [m.get("id") for m in r.json().get("data", []) if m.get("id")]
+        try:  # a real OpenAI-compatible server answers with a JSON model list (not, say, a web UI's HTML page)
+            data = r.json().get("data")
         except (ValueError, AttributeError):
-            ids = []
+            return False
+        if not isinstance(data, list):
+            return False
+        ids = [m.get("id") for m in data if isinstance(m, dict) and m.get("id")]
         if ids and self.model == "strata":
             self.name = f"{self.label}:{ids[0]}"
         return True
