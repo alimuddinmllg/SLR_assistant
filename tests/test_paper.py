@@ -156,6 +156,14 @@ def test_web_direction_paper_button(loaded, tmp_path) -> None:
     web = create_app(tmp_path, run_jobs_inline=True, backend_factory=lambda: StaticBackend(_writer, name="static"))
     c = TestClient(web, headers={"host": "127.0.0.1"})
     assert "Write paper draft for this direction" in c.get("/r/pi/findings").text
+    c.post("/r/pi/report")
+    page = c.get("/r/pi/report").text
+    assert 'data-direction="1"' in page and "/direction/" in page  # the button script, only when served by the app
+    from slr_assistant.export.report import export_all
+
+    export_all(loaded["store"], tmp_path / "plain")
+    plain = (tmp_path / "plain" / "report.html").read_text(encoding="utf-8")
+    assert 'data-direction="1"' in plain and "/direction/" not in plain
     r = c.post("/r/pi/direction/1/paper")
     assert r.status_code == 200 and "direction1_draft.docx" in r.text, r.text[-1500:]
     assert c.get("/r/pi/files/direction1_draft.docx").status_code == 200

@@ -251,7 +251,7 @@ details.study[open]>summary::before{content:"▾"}details.study[open]>summary{ma
 
 <h2 id="agenda">Research agenda for a Q1/Q2 journal paper</h2>
 {% if agenda and agenda['items'] %}<p class="muted">Built {{ agenda.generated }} from {{ agenda.papers_read }} papers read in full (of {{ agenda.papers_total }}){% if agenda.model %} with {{ agenda.model }}{% endif %}. Ranked by gap strength, how many papers raise it, impact and feasibility{% if not agenda.feasibility_known %} (unknown: add project_resources to the protocol){% endif %}. Drafts: check the quotes; check each journal's current quartile on SCImago or JCR.</p>
-{% for it in agenda['items'] %}<div class="card"><b>{{ it.rank }}. {{ it.title }}</b> <span class="chip">priority {{ it.priority }}</span>{% for k, v in it.parts.items() %} <span class="chip">{{ k }} {{ v }}</span>{% endfor %}<br>
+{% for it in agenda['items'] %}<div class="card" data-direction="{{ it.rank }}"><b>{{ it.rank }}. {{ it.title }}</b> <span class="chip">priority {{ it.priority }}</span>{% for k, v in it.parts.items() %} <span class="chip">{{ k }} {{ v }}</span>{% endfor %}<br>
 {% if it.working_title %}<b>Working title:</b> {{ it.working_title }}<br>{% endif %}
 <b>Gap:</b> {{ it.gap }}<br><b>Raised by:</b> {% for s in it.raised_by[:12] %}<a href="#S{{ s }}">S{{ s }}</a> {% endfor %}{% if it.raised_by|length > 12 %}and {{ it.raised_by|length - 12 }} more {% endif %}{% for e in it.evidence_ids %}<a class="ev" href="#E{{ e }}">E{{ e }}</a> {% endfor %}<br>
 {% if it.may_answer %}<b>Check first, may already answer it:</b> {% for s in it.may_answer %}<a href="#S{{ s }}">S{{ s }}</a> {% endfor %}<br>{% endif %}
