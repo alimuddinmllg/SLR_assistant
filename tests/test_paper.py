@@ -153,7 +153,10 @@ def test_web_direction_paper_button(loaded, tmp_path) -> None:
     dst = sqlite3.connect(tmp_path / "pi.slr.sqlite")
     loaded["store"].conn.backup(dst)
     dst.close()
-    web = create_app(tmp_path, run_jobs_inline=True, backend_factory=lambda: StaticBackend(_writer, name="static"))
+    from test_refine import _refiner
+
+    both = StaticBackend(lambda sy, u: (_refiner("faithful") if "Mode:" in sy else _writer)(sy, u), name="static")
+    web = create_app(tmp_path, run_jobs_inline=True, backend_factory=lambda: both)
     c = TestClient(web, headers={"host": "127.0.0.1"})
     assert "Write paper draft for this direction" in c.get("/r/pi/findings").text
     c.post("/r/pi/report")
@@ -171,6 +174,8 @@ def test_web_direction_paper_button(loaded, tmp_path) -> None:
     assert 'data-direction="1"' in c.get("/r/pi/report").text
     r = c.post("/r/pi/direction/1/paper")
     assert r.status_code == 200 and "direction1_draft.docx" in r.text, r.text[-1500:]
+    assert "direction1_draft_refined.docx" in r.text and "direction1_draft_refined_audit.md" in r.text  # one click
+    assert c.get("/r/pi/files/direction1_draft_refined_verify.md").status_code == 200
     assert c.get("/r/pi/files/direction1_draft.docx").status_code == 200
     assert c.get("/r/pi/files/direction1_evidence_sheet.csv").status_code == 200
     assert c.get("/r/pi/files/direction1_other.txt").status_code == 404

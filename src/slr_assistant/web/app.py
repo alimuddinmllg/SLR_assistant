@@ -208,6 +208,28 @@ def _job_auto(ws: Workspace, job: Job, topic: str, opts: dict[str, Any],
         s.close()
 
 
+def _polish(s: Store, out: Path, stem: str, backend: Any, job: Job) -> dict[str, Any] | None:
+    """One click: after writing a draft, refine it with the author's writing rules (each edit verified in code)
+    and audit its claims. A failure here never loses the draft itself."""
+    if backend is None:
+        job.write("no local model: the draft was not polished (start Strata or Ollama, then use Polish and check)")
+        return None
+    from ..refine import run
+
+    job.write("polishing the draft with your writing rules (AWR v4.2.1 Compact + modules), then auditing the claims")
+    try:
+        res = run(s, out, stem, backend, ("refine", "audit"), log=job.write)
+    except Exception as e:  # noqa: BLE001 - the unpolished draft is still there
+        job.write(f"could not polish the draft ({str(e)[:150]}); the unpolished draft is ready below")
+        return None
+    r = res.get("refine", {})
+    a = res.get("audit", {})
+    job.write(f"polished: {r.get('edited', 0)} sentence groups edited, {r.get('kept_as_drafted', 0)} kept as drafted "
+              f"(see the verify report); claims: {a.get('supported', 0)} supported, {a.get('partial', 0)} partial, "
+              f"{a.get('contradicted', 0)} contradicted, {a.get('unverified', 0)} unverified")
+    return {"stem": f"{stem}_refined", **{k: v for k, v in res.items() if k in ("refine", "audit")}}
+
+
 def _job_paper(ws: Workspace, job: Job, backend_factory: Callable[[], Any], client_factory: Callable[[], Any]) -> None:
     from ..paper import write_paper
 
@@ -217,6 +239,7 @@ def _job_paper(ws: Workspace, job: Job, backend_factory: Callable[[], Any], clie
         job.write("local model: " + backend.name if backend else
                   "no local model running: the draft will hold only the facts from the database")
         job.result = write_paper(s, ws.export_dir(job.review), backend, log=job.write)
+        job.result["polish"] = _polish(s, ws.export_dir(job.review), "paper_draft", backend, job)
         job.write("done: download the draft below")
     finally:
         s.close()
@@ -232,6 +255,7 @@ def _job_direction(ws: Workspace, job: Job, n: int, backend_factory: Callable[[]
         job.write("local model: " + backend.name if backend else
                   "no local model running: the draft will hold only the plan and placeholders")
         job.result = write_direction_paper(s, ws.export_dir(job.review), n, backend, log=job.write)
+        job.result["polish"] = _polish(s, ws.export_dir(job.review), f"direction{n}_draft", backend, job)
         job.write("done: download the draft below")
     finally:
         s.close()

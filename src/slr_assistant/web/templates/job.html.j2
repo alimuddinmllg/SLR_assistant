@@ -6,13 +6,20 @@
 <p id="status" class="d-{{ 'include' if job.status == 'done' else ('exclude' if job.status == 'failed' else 'unclear') }}">{{ job.status }}</p>
 <pre class="log" id="log">{{ job.log | join("\n") }}</pre>
 <p id="next" {% if job.status == "running" %}hidden{% endif %}>
-  {% if job.kind == "paper" %}<a class="btn primary" href="/r/{{ job.review }}/files/paper_draft.docx">Word draft</a>
+  {% set pol = job.result.polish if job.result and job.result.polish else none %}
+  {% if pol %}<p class="small"><b>Polished in your voice:</b> <a class="btn primary" href="/r/{{ job.review }}/files/{{ pol.stem }}.docx">Polished Word draft</a>
+  <a class="btn" href="/r/{{ job.review }}/files/{{ pol.stem }}_verify.md">Verify report</a>
+  <a class="btn" href="/r/{{ job.review }}/files/{{ pol.stem }}_audit.md">Claim audit</a>
+  <a class="btn" href="/r/{{ job.review }}/files/{{ pol.stem }}_changes.csv">Every edit</a>
+  <a class="btn" href="/r/{{ job.review }}/files/{{ pol.stem }}.tex">LaTeX</a></p>
+  <p class="small"><b>As first written:</b></p>{% endif %}
+  {% if job.kind == "paper" %}<a class="btn{{ '' if pol else ' primary' }}" href="/r/{{ job.review }}/files/paper_draft.docx">Word draft</a>
   <a class="btn" href="/r/{{ job.review }}/files/paper_draft.md">Markdown</a>
   <a class="btn" href="/r/{{ job.review }}/files/paper_draft.tex">LaTeX</a>
   <a class="btn" href="/r/{{ job.review }}/files/paper_draft.bib">BibTeX</a>
   <a class="btn" href="/r/{{ job.review }}/files/paper_evidence_sheet.csv">Evidence sheet</a>
   <a class="btn" href="/r/{{ job.review }}/files/missing_papers.md">Papers to find by hand</a>
-  {% elif job.kind == "direction-paper" %}{% set d = "direction" ~ (job.result.direction if job.result else 1) %}<a class="btn primary" href="/r/{{ job.review }}/files/{{ d }}_draft.docx">Word draft</a>
+  {% elif job.kind == "direction-paper" %}{% set d = "direction" ~ (job.result.direction if job.result else 1) %}<a class="btn{{ '' if pol else ' primary' }}" href="/r/{{ job.review }}/files/{{ d }}_draft.docx">Word draft</a>
   <a class="btn" href="/r/{{ job.review }}/files/{{ d }}_draft.md">Markdown</a>
   <a class="btn" href="/r/{{ job.review }}/files/{{ d }}_draft.tex">LaTeX</a>
   <a class="btn" href="/r/{{ job.review }}/files/{{ d }}_draft.bib">BibTeX</a>
