@@ -164,6 +164,11 @@ def test_web_direction_paper_button(loaded, tmp_path) -> None:
     export_all(loaded["store"], tmp_path / "plain")
     plain = (tmp_path / "plain" / "report.html").read_text(encoding="utf-8")
     assert 'data-direction="1"' in plain and "/direction/" not in plain
+    # a report built before the mark existed still gets the buttons when served
+    rp = tmp_path / "pi_export" / "report.html"
+    rp.write_text(rp.read_text(encoding="utf-8").replace('class="card" data-direction="1"', 'class="card"'),
+                  encoding="utf-8")
+    assert 'data-direction="1"' in c.get("/r/pi/report").text
     r = c.post("/r/pi/direction/1/paper")
     assert r.status_code == 200 and "direction1_draft.docx" in r.text, r.text[-1500:]
     assert c.get("/r/pi/files/direction1_draft.docx").status_code == 200

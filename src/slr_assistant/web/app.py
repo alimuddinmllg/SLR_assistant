@@ -596,6 +596,15 @@ def create_app(workspace: str | Path = ".", backend_factory: Callable[[], Any] |
         bar = env.get_template("menu_bar.html.j2").render(name=name)
         html = p.read_text(encoding="utf-8")
         html = re.sub(r"<body([^>]*)>", lambda m: f"<body{m.group(1)}>" + bar, html, count=1)
+        # mark the research directions so the menu script can add a draft button, also in reports built before
+        # the template carried the mark
+        i = html.find('<h2 id="agenda">')
+        if i >= 0:
+            j = html.find("<h2", i + 5)
+            j = len(html) if j < 0 else j
+            part = re.sub(r'<div class="card"><b>(\d+)\. ', r'<div class="card" data-direction="\1"><b>\1. ',
+                          html[i:j])
+            html = html[:i] + part + html[j:]
         return HTMLResponse(html)
 
     @app.get("/r/{name}/report", response_class=HTMLResponse)
