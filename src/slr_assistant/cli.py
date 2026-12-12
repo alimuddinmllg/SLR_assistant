@@ -679,6 +679,33 @@ def direction_paper_cmd(n: int = typer.Argument(1, help="Direction number in the
     out(res)
 
 
+@app.command("refine")
+def refine_cmd(draft: str = typer.Argument("paper_draft", help="paper_draft, direction1_draft, ..."),
+               steps: str = typer.Option("refine,audit", help="Any of refine, audit, journal (comma-separated)."),
+               venue: Optional[str] = typer.Option(None, help="Target journal for the journal check."),
+               article_type: str = typer.Option("research article", "--type"),
+               url: Optional[str] = typer.Option(None, help="Official author-guidelines page of the venue."),
+               out_dir: Optional[Path] = typer.Option(None, help="Default: <db name>_export")) -> None:
+    """Refine a draft in your voice (Academic Writing Refiner rules) and verify every edit in code; audit each
+    cited claim against its quotes; check the draft against a journal's guidelines."""
+    from .refine import run
+
+    chosen = tuple(x.strip() for x in steps.split(",") if x.strip())
+    bad = [x for x in chosen if x not in ("refine", "audit", "journal")]
+    if bad:
+        fail(f"unknown step: {', '.join(bad)}")
+    if venue and "journal" not in chosen:
+        chosen += ("journal",)
+    s = store()
+    try:
+        res = run(s, out_dir or Path(str(s.path).replace(".slr.sqlite", "") + "_export"), draft,
+                  _llm_backend("refine" in chosen or "audit" in chosen or bool(url)), chosen, venue, article_type, url,
+                  _client() if url else None, log=lambda m: typer.echo(m, err=True))
+    except ValueError as e:
+        fail(str(e))
+    out(res)
+
+
 @app.command("missing-papers")
 def missing_cmd(out_dir: Optional[Path] = typer.Option(None, help="Default: <db name>_export")) -> None:
     """List the relevant papers with no open full text (title, authors, year, venue, DOI, link)."""

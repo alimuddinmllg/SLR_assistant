@@ -30,6 +30,7 @@ from .paper import (
     latex,
     markdown,
     pick,
+    save_structure,
     write_section,
 )
 
@@ -178,6 +179,7 @@ def write_direction_paper(store: Store, out_dir: str | Path, n: int, backend: An
     (out / f"{stem}.bib").write_text(bib(paper), encoding="utf-8")
     (out / f"{stem}.docx").write_bytes(docx(paper))
     (out / f"direction{n}_evidence_sheet.csv").write_text(evidence_sheet(paper), encoding="utf-8")
+    save_structure(paper, out / f"{stem}.json")
     st = Counter(x["status"] for s in paper["sections"] for p in s["paragraphs"] for x in p)
     res = {"direction": n, "title": paper["title"], "sentences_kept": st["ok"], "sentences_to_check": st["check"],
            "sentences_removed": st["removed"], "cited_studies": len(_cited_studies(paper)), "model": paper["model"],

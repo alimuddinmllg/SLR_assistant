@@ -33,7 +33,7 @@ slr = "slr_assistant.cli:app"
 where = ["src"]
 
 [tool.setuptools.package-data]
-slr_assistant = ["export/templates/*.j2", "terms/*.json", "web/templates/*.j2", "venues.json"]
+slr_assistant = ["export/templates/*.j2", "terms/*.json", "web/templates/*.j2", "venues.json", "refine_rules/*.md"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

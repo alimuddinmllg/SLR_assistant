@@ -36,6 +36,9 @@ from ..models import Decision, Mode, Protocol, ScreeningStage
 TEMPLATES = Path(__file__).parent / "templates"
 SUFFIX = ".slr.sqlite"
 LOCAL_HOSTS = {"127.0.0.1", "localhost", "[::1]", "::1", "testserver"}
+# drafts, their refined versions and the verify / audit / journal reports
+DRAFT_FILE = (r"(paper_draft|direction\d{1,2}_draft)(_refined)?(\.(docx|md|tex|bib)|_evidence_sheet\.csv|_verify\.md|"
+              r"_changes\.csv|_audit\.(md|csv)|_journal_check\.md)|direction\d{1,2}_evidence_sheet\.csv")
 EXPORT_FILES = {"report.html", "slr_matrix.csv", "included.bib", "synthesis.md", "search_log.md", "prisma_flow.svg",
                 "prisma_counts.json", "ai_use_statement.txt", "gate.json", "research_agenda.md",
                 # journal supplements (export/journal.py)
@@ -66,7 +69,8 @@ class Job:
 
     def as_dict(self) -> dict[str, Any]:
         return {"id": self.id, "kind": self.kind, "review": self.review, "status": self.status, "log": self.log[-400:],
-                "error": self.error, "started": self.started}
+                "error": self.error, "started": self.started,
+                "result": self.result if isinstance(self.result, dict) else None}
 
 
 class Workspace:
@@ -229,6 +233,21 @@ def _job_direction(ws: Workspace, job: Job, n: int, backend_factory: Callable[[]
                   "no local model running: the draft will hold only the plan and placeholders")
         job.result = write_direction_paper(s, ws.export_dir(job.review), n, backend, log=job.write)
         job.write("done: download the draft below")
+    finally:
+        s.close()
+
+
+def _job_refine(ws: Workspace, job: Job, stem: str, steps: tuple[str, ...], venue: str, article_type: str, url: str,
+                backend_factory: Callable[[], Any], client_factory: Callable[[], Any]) -> None:
+    from ..refine import run
+
+    s = Store(ws.db_path(job.review))
+    try:
+        backend = backend_factory()
+        job.write("local model: " + backend.name if backend else "no local model running")
+        job.result = run(s, ws.export_dir(job.review), stem, backend, steps, venue or None, article_type or
+                         "research article", url or None, client_factory() if url else None, log=job.write)
+        job.write("done: download the results below")
     finally:
         s.close()
 
@@ -487,7 +506,10 @@ def create_app(workspace: str | Path = ".", backend_factory: Callable[[], Any] |
             s.close()
         running = [j.as_dict() for j in jobs.values() if j.review == name and j.status == "running"]
         has_report = (ws.export_dir(name) / "report.html").exists()
+        from ..refine import drafts
+
         return render("review.html.j2", active="overview", name=name, s=summary, running=running, has_report=has_report,
+                      drafts=drafts(ws.export_dir(name)) if ws.export_dir(name).exists() else [],
                       has_journal=(ws.export_dir(name) / "prisma_2020_checklist.md").exists())
 
     @app.get("/r/{name}/screen", response_class=HTMLResponse)
@@ -587,8 +609,7 @@ def create_app(workspace: str | Path = ".", backend_factory: Callable[[], Any] |
     @app.get("/r/{name}/files/{fname}")
     def export_file(name: str, fname: str) -> Response:
         ws.db_path(name)  # validates the name
-        if fname not in EXPORT_FILES and not re.fullmatch(r"direction\d{1,2}_(draft\.(docx|md|tex|bib)|evidence_sheet\.csv)",
-                                                          fname):
+        if fname not in EXPORT_FILES and not re.fullmatch(DRAFT_FILE, fname):
             raise HTTPException(404, "not an export file")
         p = ws.export_dir(name) / fname
         if not p.exists():
@@ -717,6 +738,25 @@ def create_app(workspace: str | Path = ".", backend_factory: Callable[[], Any] |
         job = Job("direction-paper", name)
         job.result = {"direction": n}
         start(job, _job_direction, n)
+        return RedirectResponse(f"/jobs/{job.id}", status_code=303)
+
+    @app.post("/r/{name}/refine")
+    def refine_draft(name: str, draft: str = Form("paper_draft"), do_refine: bool = Form(False),
+                     do_audit: bool = Form(False), venue: str = Form(""), article_type: str = Form("research article"),
+                     url: str = Form("")) -> RedirectResponse:
+        ws.db_path(name)
+        if not re.fullmatch(r"paper_draft|direction\d{1,2}_draft", draft):
+            raise HTTPException(400, "unknown draft")
+        url = url.strip()
+        if url and not re.match(r"https?://", url):
+            raise HTTPException(400, "the guidelines link must start with http:// or https://")
+        steps = tuple(x for x, on in (("refine", do_refine), ("audit", do_audit), ("journal", bool(venue.strip())))
+                      if on)
+        if not steps:
+            raise HTTPException(400, "pick at least one step")
+        job = Job("refine", name)
+        job.result = {"draft": draft, "steps": list(steps)}
+        start(job, _job_refine, draft, steps, venue.strip()[:200], article_type.strip()[:80], url[:500])
         return RedirectResponse(f"/jobs/{job.id}", status_code=303)
 
     @app.post("/r/{name}/gaps/suggest")

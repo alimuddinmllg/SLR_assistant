@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import csv
 import io
+import json
 import re
 import secrets
 import zipfile
@@ -286,8 +287,9 @@ def build_paper(store: Store, backend: Any = None, log: Log = lambda s: None) ->
     # 3 results
     add("3. Results", [], 1)
     add("3.1 Study selection", [_fact(
-        f"Of {sel.get('screened', n_reports)} screened reports, {n_read} were read in full and {len(studies)} studies "
-        "are synthesised here (Figure 1, PRISMA flow diagram).")], 2)
+        f"Of the {n_reports} deduplicated reports, {n_read} were read in full and {len(studies)} studies are "
+        f"synthesised here (Figure 1, PRISMA flow diagram); {sel.get('screened', 0)} reports have a completed human "
+        "screening decision so far.")], 2)
     rows = characteristics_rows(store)
     years = Counter(str(r["year"]) for r in rows if r["year"])
     types = Counter(r["type"] or "unknown" for r in rows)
@@ -588,6 +590,26 @@ def missing_csv(rows: list[dict[str, Any]]) -> str:
     return buf.getvalue()
 
 
+# ------------------------------------------------------------------------------ saved structure
+
+_KEEP = ("title", "abstract", "sections", "model", "built", "note", "bibname", "sheet")
+
+
+def save_structure(paper: dict[str, Any], path: str | Path) -> None:
+    """The draft's sentences with their evidence ids and check status, so later steps (refine, audit, journal
+    check) work on the same grounded sentences instead of re-reading the Word file."""
+    Path(path).write_text(json.dumps({k: paper[k] for k in _KEEP if k in paper}, ensure_ascii=False, indent=1),
+                          encoding="utf-8")
+
+
+def load_structure(store: Store, path: str | Path) -> dict[str, Any]:
+    paper = json.loads(Path(path).read_text(encoding="utf-8"))
+    studies = _study_reports(store)
+    paper["studies"] = studies
+    paper["pool"] = {e["id"]: e for e in evidence_pool(store, studies)}
+    return paper
+
+
 # ------------------------------------------------------------------------------ all
 
 
@@ -604,6 +626,7 @@ def write_paper(store: Store, out_dir: str | Path, backend: Any = None, log: Log
     (out / "paper_draft.bib").write_text(bib(paper), encoding="utf-8")
     (out / "paper_draft.docx").write_bytes(docx(paper))
     (out / "paper_evidence_sheet.csv").write_text(evidence_sheet(paper), encoding="utf-8")
+    save_structure(paper, out / "paper_draft.json")
     st = Counter(x["status"] for s in paper["sections"] for p in s["paragraphs"] for x in p)
     res = {"sentences_kept": st["ok"], "sentences_to_check": st["check"], "sentences_removed": st["removed"],
            "from_data": st["data"], "for_authors": st["authors"], "cited_studies": len(_cited_studies(paper)),

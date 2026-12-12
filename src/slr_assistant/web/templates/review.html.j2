@@ -25,6 +25,17 @@
   <form method="post" action="/r/{{ name }}/rank" style="margin:0"><button type="submit" title="Recompute rankings and machine suggestions">Re-rank</button></form>
 </div>
 
+{% if drafts %}
+<details class="card"><summary style="cursor:pointer"><b>Polish and check a draft</b> <span class="muted small">with your Academic Writing Refiner rules</span></summary>
+<form method="post" action="/r/{{ name }}/refine" class="small">
+<p><label>Draft <select name="draft">{% for d in drafts %}<option value="{{ d }}">{{ "SLR paper draft" if d == "paper_draft" else d.replace("_draft", "").replace("direction", "Research direction ") }}</option>{% endfor %}</select></label></p>
+<p><label><input type="checkbox" name="do_refine" value="true" checked> Refine in your voice</label> <span class="muted">section by section; every number, author name, negation, hedge and citation is checked in code, and anything that fails keeps its original wording (verify report)</span></p>
+<p><label><input type="checkbox" name="do_audit" value="true" checked> Audit the claims</label> <span class="muted">rates each cited sentence supported, partial, contradicted or unverified against its quotes, plus a prose audit</span></p>
+<p><label>Journal check, target venue <input name="venue" placeholder="e.g. Computers &amp; Security" size="28"></label> <label>Article type <input name="article_type" value="research article" size="16"></label><br>
+<label>Official author-guidelines link (optional) <input name="url" placeholder="https://..." size="50"></label> <span class="muted">without it, venue rules are marked unverified</span></p>
+<p><button class="primary" type="submit">Run</button></p></form></details>
+{% endif %}
+
 {% if s.protocol %}
 <h2>Research questions</h2>
 <div class="card">
